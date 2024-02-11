@@ -21,6 +21,11 @@ This section describes how to use various language environments for the given co
 The section assumes that Nix is installed on the system.
 All language related tools should become available in the shell right after starting the corresponding development environment as described below.
 
+The development environments can also be started from a locally cloned repository:
+```shell
+git clone https://git.fit.vutbr.cz/NESFIT/dev-envs.git
+nix develop ./dev-envs/ipk#c
+```
 
 ### IPK
 > ℹ️
