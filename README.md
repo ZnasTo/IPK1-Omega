@@ -27,6 +27,17 @@ git clone https://git.fit.vutbr.cz/NESFIT/dev-envs.git
 nix develop ./dev-envs/ipk#c
 ```
 
+You can also modify the environment definitions (`c.nix`, `csharp.nix` etc.) to, e.g.,
+- add JetBrains Rider, add `jetbrains.rider` to the `packages` list;
+- add a particular C library for testing, add it to the `buildInputs` list.
+
+Available packages can be found [here](https://search.nixos.org/packages?channel=23.11).
+
+> ⚠️
+<span style="color:orange">
+Modified environments will not be taken into account when evaluating your submission.
+</span>
+
 ### IPK
 > ℹ️
 <span style="color:deepskyblue">
