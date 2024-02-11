@@ -1,6 +1,12 @@
 # Shared Development Environments
 Use this guide to conveniently set up reference development environments on almost any machine/platform.
 
+> ⚠️
+<span style="color:orange">
+Package versions and inherently their behaviour **may radically differ on individual platforms and architectures**.
+Always refer to the reference platform and architecture for closest possible replication of the environment.
+</span>
+
 
 ## Installing Nix
 For more information about installing and using Nix refer to https://zero-to-nix.com/start/install.
@@ -17,6 +23,11 @@ All language related tools should become available in the shell right after star
 
 
 ### IPK
+> ℹ️
+<span style="color:deepskyblue">
+Always refer to the individual project requirements to see which tools are allowed.
+</span>
+
 The following language environments are available for IPK:
 
 #### C/C++
@@ -24,7 +35,7 @@ The following language environments are available for IPK:
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#c"
 ```
 
-#### C# (.NET 6.0)
+#### C# (.NET 8.0)
 ```shell
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#csharp"
 ```
@@ -36,6 +47,11 @@ nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#clisp"
 
 
 ### ISA
+> ℹ️
+<span style="color:deepskyblue">
+Always refer to the individual project requirements to see which tools are allowed.
+</span>
+
 The following language environments are available for ISA:
 
 #### C/C++
@@ -43,7 +59,7 @@ The following language environments are available for ISA:
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#c"
 ```
 
-#### C# (.NET 6.0)
+#### C# (.NET 8.0)
 ```shell
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#csharp"
 ```
