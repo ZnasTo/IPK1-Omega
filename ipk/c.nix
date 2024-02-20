@@ -5,6 +5,7 @@
   libnet,
   valgrind,
   gdb,
+  clang,
 }:
 mkShell {
   buildInputs = [
@@ -15,5 +16,6 @@ mkShell {
   packages = [
     valgrind
     gdb
+    clang
   ];
 }
