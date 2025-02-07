@@ -51,7 +51,7 @@ The following language environments are available for IPK:
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#c"
 ```
 
-#### C# (.NET 8.0)
+#### C# (.NET 9.0)
 ```shell
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#csharp"
 ```
@@ -75,7 +75,7 @@ The following language environments are available for ISA:
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#c"
 ```
 
-#### C# (.NET 8.0)
+#### C# (.NET 9.0)
 ```shell
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#csharp"
 ```
