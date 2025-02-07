@@ -13,7 +13,7 @@ in
     packages = [dotnet];
     buildInputs = [libpcap];
     shellHook = ''
-      export DOTNET_ROOT=${dotnet}
+      export DOTNET_ROOT="${dotnet.unwrapped}/share/dotnet"
       export LD_LIBRARY_PATH="${dotnet.icu}/lib:${lib.makeLibraryPath buildInputs}"
       unset DOTNET_SKIP_FIRST_TIME_EXPERIENCE
     '';
