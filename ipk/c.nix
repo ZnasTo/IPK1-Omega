@@ -6,6 +6,8 @@
   valgrind,
   gdb,
   clang,
+  lib,
+  stdenv,
 }:
 mkShell {
   buildInputs = [
@@ -13,9 +15,10 @@ mkShell {
     libnet
   ];
 
-  packages = [
-    valgrind
-    gdb
-    clang
-  ];
+  packages =
+    [
+      gdb
+      clang
+    ]
+    ++ lib.optional (!stdenv.isDarwin) valgrind;
 }
