@@ -5,7 +5,7 @@
   dotnetCorePackages,
   libpcap,
 }: let
-  dotnet = dotnetCorePackages.dotnet_9.sdk;
+  dotnet = dotnetCorePackages.dotnet_10.sdk;
 in
   mkShell.override
   {stdenv = stdenvNoCC;}
