@@ -9,12 +9,17 @@ Always refer to the reference platform and architecture for closest possible rep
 
 
 ## Installing Nix
-For more information about installing and using Nix refer to https://zero-to-nix.com/start/install.
+For more information about installing and using Nix refer to https://nixos.org/download#nix-install. Supported systems and Linux, MacOS, Windows (WSL2), and Docker.
 
+For Windows (WSL2) and Linux use 
 ```shell
-curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
+sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install) --daemon
 ```
 
+For MacOS
+```shell
+sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install)
+```
 
 ## Starting development environment
 This section describes how to use various language environments for the given courses.
