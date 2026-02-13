@@ -21,6 +21,14 @@ For MacOS
 sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install)
 ```
 
+## Enable flakes (global)
+Enable the `nix-command` and `flakes` features system-wide:
+
+```shell
+sudo mkdir -p /etc/nix
+printf "experimental-features = nix-command flakes\n" | sudo tee /etc/nix/nix.conf
+```
+
 ## Starting development environment
 This section describes how to use various language environments for the given courses.
 The section assumes that Nix is installed on the system.
