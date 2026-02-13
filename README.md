@@ -56,7 +56,7 @@ The following language environments are available for IPK:
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#c"
 ```
 
-#### C# (.NET 9.0)
+#### C#
 ```shell
 nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#csharp"
 ```
