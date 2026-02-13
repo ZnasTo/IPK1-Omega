@@ -1,6 +1,5 @@
 {
   mkShell,
-  pkg-config,
   libpcap,
   libnet,
   valgrind,
