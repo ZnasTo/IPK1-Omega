@@ -51,6 +51,8 @@ Available packages can be found [here](https://search.nixos.org/packages?channel
 Modified environments will not be taken into account when evaluating your submission.
 </span>
 
+If you need a different language/environment, please open a PR adding a new devShell.
+
 ### IPK
 > ℹ️
 <span style="color:deepskyblue">
