@@ -27,11 +27,13 @@
               ;;
           esac
 
-          if [ "$format" = "virtualbox" ] && [ "${linuxTargetSystem}" != "x86_64-linux" ]; then
-            echo "virtualbox images are only supported for x86_64-linux targets." >&2
-            echo "Current target: ${linuxTargetSystem}" >&2
-            exit 2
-          fi
+          ${pkgs.lib.optionalString (linuxTargetSystem != "x86_64-linux") ''
+            if [ "$format" = "virtualbox" ]; then
+              echo "virtualbox images are only supported for x86_64-linux targets." >&2
+              echo "Current target: ${linuxTargetSystem}" >&2
+              exit 2
+            fi
+          ''}
 
           exec nix build "${../..}#packages.${linuxTargetSystem}.vm-$format" "$@"
         '';

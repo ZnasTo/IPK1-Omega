@@ -25,9 +25,11 @@
             "flakes"
           ];
 
+          users.users.root.initialPassword = "root4lab";
+
           users.users.student = {
             isNormalUser = true;
-            initialPassword = "student";
+            initialPassword = "student4lab";
             extraGroups = [ "wheel" ];
           };
           security.sudo.wheelNeedsPassword = false;
@@ -64,6 +66,9 @@
               system = linuxTargetSystem;
               modules = [
                 vmModule
+                ({ lib, ... }: {
+                  virtualisation.diskSize = lib.mkForce (8 * 1024);
+                })
                 "${inputs.nixpkgs}/nixos/modules/virtualisation/disk-image.nix"
               ];
             }).config.system.build.image;
@@ -73,6 +78,9 @@
               system = linuxTargetSystem;
               modules = [
                 vmModule
+                ({ lib, ... }: {
+                  vmware.baseImageSize = lib.mkForce (12 * 1024);
+                })
                 "${inputs.nixpkgs}/nixos/modules/virtualisation/vmware-image.nix"
               ];
             }).config.system.build.image;
@@ -83,6 +91,10 @@
               system = linuxTargetSystem;
               modules = [
                 vmModule
+                ({ lib, ... }: {
+                  virtualisation.diskSize = lib.mkForce (12 * 1024);
+                  virtualbox.baseImageFreeSpace = lib.mkForce (4 * 1024);
+                })
                 "${inputs.nixpkgs}/nixos/modules/virtualisation/virtualbox-image.nix"
               ];
             }).config.system.build.image;
