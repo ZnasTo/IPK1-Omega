@@ -33,10 +33,29 @@
           case "$format" in
             qcow|virtualbox|vmware) ;;
             *)
-              echo "Usage: generate-vm-docker [qcow|virtualbox|vmware] [extra nix build args...]" >&2
+              echo "Usage: generate-vm-docker [qcow|virtualbox|vmware] [--flake-ref <ref>] [extra nix build args...]" >&2
               exit 2
               ;;
           esac
+
+          flake_ref=""
+          build_args=()
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --flake-ref)
+                shift || true
+                flake_ref="''${1:-}"
+                if [ -z "$flake_ref" ]; then
+                  echo "--flake-ref requires a non-empty value." >&2
+                  exit 2
+                fi
+                ;;
+              *)
+                build_args+=("$1")
+                ;;
+            esac
+            shift || true
+          done
 
           target="${linuxTargetSystem}"
           case "$target" in
@@ -55,7 +74,7 @@
           fi
 
           dry_run=false
-          for arg in "$@"; do
+          for arg in "''${build_args[@]}"; do
             if [ "$arg" = "--dry-run" ]; then
               dry_run=true
               break
@@ -63,9 +82,18 @@
           done
 
           src="$PWD"
-          if [ ! -f "$src/flake.nix" ]; then
-            echo "Run this command from the ipk flake directory (missing $src/flake.nix)." >&2
-            exit 2
+          local_source_mode=true
+          nix_target=""
+          if [ -n "$flake_ref" ]; then
+            local_source_mode=false
+            nix_target="$flake_ref#packages.$target.vm-$format"
+          else
+            if [ ! -f "$src/flake.nix" ]; then
+              echo "Run this command from the ipk flake directory (missing $src/flake.nix)," >&2
+              echo "or pass --flake-ref <ref>." >&2
+              exit 2
+            fi
+            nix_target="path:/src/ipk#packages.$target.vm-$format"
           fi
           outdir="$PWD/result"
           container="ipk-vm-build-$$"
@@ -111,21 +139,23 @@
             exit 1
           fi
 
-          docker exec "$container" sh -lc "mkdir -p /src/ipk"
-          docker cp "$src/." "$container:/src/ipk"
+          if [ "$local_source_mode" = true ]; then
+            docker exec "$container" sh -lc "mkdir -p /src/ipk"
+            docker cp "$src/." "$container:/src/ipk"
+          fi
 
           if [ "$dry_run" = true ]; then
             docker exec "$container" sh -lc \
-              'exec /nix/var/nix/profiles/default/bin/nix build --extra-experimental-features "nix-command flakes" --option system-features "benchmark big-parallel nixos-test uid-range kvm" "path:/src/ipk#packages.'"$target"'.vm-'"$format"'" "$@"' \
-              sh "$@"
+              'exec /nix/var/nix/profiles/default/bin/nix build --extra-experimental-features "nix-command flakes" --option system-features "benchmark big-parallel nixos-test uid-range kvm" "$@"' \
+              sh "$nix_target" "''${build_args[@]}"
             echo "Dry-run completed in temporary container."
             exit 0
           fi
 
           out_path="$(
             docker exec "$container" sh -lc \
-              '/nix/var/nix/profiles/default/bin/nix build --extra-experimental-features "nix-command flakes" --option system-features "benchmark big-parallel nixos-test uid-range kvm" --no-link --print-out-paths "path:/src/ipk#packages.'"$target"'.vm-'"$format"'" "$@"' \
-              sh "$@"
+              '/nix/var/nix/profiles/default/bin/nix build --extra-experimental-features "nix-command flakes" --option system-features "benchmark big-parallel nixos-test uid-range kvm" --no-link --print-out-paths "$@"' \
+              sh "$nix_target" "''${build_args[@]}"
           )"
 
           if [ -z "$out_path" ]; then

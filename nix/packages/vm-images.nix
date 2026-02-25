@@ -25,6 +25,19 @@
             "flakes"
           ];
 
+          # Keep boot logs visible when running QEMU with serial console.
+          boot.kernelParams = [
+            "console=tty0"
+            "console=ttyS0,115200n8"
+          ];
+          boot.initrd.availableKernelModules = [
+            "ahci"
+            "sd_mod"
+            "virtio_pci"
+            "virtio_blk"
+            "virtio_scsi"
+          ];
+
           users.users.root.initialPassword = "root4lab";
 
           users.users.student = {
