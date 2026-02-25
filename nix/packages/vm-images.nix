@@ -11,6 +11,7 @@
         else
           "x86_64-linux";
       supportsVirtualBox = linuxTargetSystem == "x86_64-linux";
+      supportsProxmoxLXC = linuxTargetSystem == "x86_64-linux";
 
       vmModule =
         { pkgs, ... }:
@@ -109,6 +110,24 @@
                   virtualbox.baseImageFreeSpace = lib.mkForce (4 * 1024);
                 })
                 "${inputs.nixpkgs}/nixos/modules/virtualisation/virtualbox-image.nix"
+              ];
+            }).config.system.build.image;
+        }
+        // pkgs.lib.optionalAttrs supportsProxmoxLXC {
+          vm-proxmox-lxc =
+            (inputs.nixpkgs.lib.nixosSystem {
+              system = linuxTargetSystem;
+              modules = [
+                vmModule
+                ({ ... }: {
+                  proxmoxLXC = {
+                    enable = true;
+                    manageNetwork = false;
+                    manageHostName = false;
+                    privileged = false;
+                  };
+                })
+                "${inputs.nixpkgs}/nixos/modules/virtualisation/proxmox-lxc.nix"
               ];
             }).config.system.build.image;
         }

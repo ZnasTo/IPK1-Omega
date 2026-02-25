@@ -20,9 +20,9 @@
           shift || true
 
           case "$format" in
-            qcow|virtualbox|vmware) ;;
+            qcow|virtualbox|vmware|proxmox-lxc) ;;
             *)
-              echo "Usage: generate-vm [qcow|virtualbox|vmware]" >&2
+              echo "Usage: generate-vm [qcow|virtualbox|vmware|proxmox-lxc]" >&2
               exit 2
               ;;
           esac
@@ -30,6 +30,11 @@
           ${pkgs.lib.optionalString (linuxTargetSystem != "x86_64-linux") ''
             if [ "$format" = "virtualbox" ]; then
               echo "virtualbox images are only supported for x86_64-linux targets." >&2
+              echo "Current target: ${linuxTargetSystem}" >&2
+              exit 2
+            fi
+            if [ "$format" = "proxmox-lxc" ]; then
+              echo "proxmox-lxc images are only supported for x86_64-linux targets." >&2
               echo "Current target: ${linuxTargetSystem}" >&2
               exit 2
             fi
