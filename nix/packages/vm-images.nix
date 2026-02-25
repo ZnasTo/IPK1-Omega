@@ -123,12 +123,16 @@
               system = linuxTargetSystem;
               modules = [
                 vmModule
-                ({ ... }: {
+                ({ lib, ... }: {
                   proxmoxLXC = {
                     enable = true;
                     manageNetwork = false;
                     manageHostName = false;
                     privileged = false;
+                  };
+                  services.openssh.settings = {
+                    PasswordAuthentication = lib.mkForce false;
+                    KbdInteractiveAuthentication = lib.mkForce false;
                   };
                 })
                 "${inputs.nixpkgs}/nixos/modules/virtualisation/proxmox-lxc.nix"
