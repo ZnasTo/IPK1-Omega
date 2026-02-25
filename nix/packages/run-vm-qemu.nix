@@ -189,18 +189,33 @@ EOF
 
           mkdir -p .vm
           run_image=".vm/run-$guest_arch.qcow2"
-          ovmf_vars=".vm/OVMF_VARS-$guest_arch.fd"
+          fw_vars=".vm/FW_VARS-$guest_arch.fd"
           rm -f ".vm/"*.lck >/dev/null 2>&1 || true
           rm -f "$run_image"
           qemu-img create -f qcow2 -F qcow2 -b "$image" "$run_image" >/dev/null
 
-          ovmf_path="${pkgs.OVMF.fd}"
-          ovmf_code="$(find "$ovmf_path/FV" -maxdepth 1 -type f -name "$fw_code_pattern" | head -n1)"
-          ovmf_vars_tpl="$(find "$ovmf_path/FV" -maxdepth 1 -type f -name "$fw_vars_pattern" | head -n1)"
-          [ -n "$ovmf_code" ] || { echo "$fw_code_pattern not found in $ovmf_path/FV" >&2; exit 1; }
-          [ -n "$ovmf_vars_tpl" ] || { echo "$fw_vars_pattern not found in $ovmf_path/FV" >&2; exit 1; }
-          cp -f "$ovmf_vars_tpl" "$ovmf_vars"
-          chmod u+rw "$ovmf_vars" "$run_image" >/dev/null 2>&1 || true
+          firmware_args=()
+          if [ "$host_os" = Darwin ]; then
+            qemu_path="$(command -v "$qemu_bin")"
+            qemu_prefix="''${qemu_path%/bin/*}"
+            qemu_share="$qemu_prefix/share/qemu"
+            case "$guest_arch" in
+              x86_64) fw_code="$qemu_share/edk2-x86_64-code.fd" ;;
+              aarch64) fw_code="$qemu_share/edk2-aarch64-code.fd" ;;
+              *) echo "Unsupported guest arch: $guest_arch" >&2; exit 1 ;;
+            esac
+            [ -f "$fw_code" ] || { echo "Firmware not found: $fw_code" >&2; exit 1; }
+            firmware_args=(-bios "$fw_code")
+          else
+            ovmf_path="${if pkgs.stdenv.isDarwin then "/dev/null" else pkgs.OVMF.fd}"
+            ovmf_code="$(find "$ovmf_path/FV" -maxdepth 1 -type f -name "$fw_code_pattern" | head -n1)"
+            ovmf_vars_tpl="$(find "$ovmf_path/FV" -maxdepth 1 -type f -name "$fw_vars_pattern" | head -n1)"
+            [ -n "$ovmf_code" ] || { echo "$fw_code_pattern not found in $ovmf_path/FV" >&2; exit 1; }
+            [ -n "$ovmf_vars_tpl" ] || { echo "$fw_vars_pattern not found in $ovmf_path/FV" >&2; exit 1; }
+            cp -f "$ovmf_vars_tpl" "$fw_vars"
+            chmod u+rw "$fw_vars" "$run_image" >/dev/null 2>&1 || true
+            firmware_args=(-drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" -drive "if=pflash,format=raw,file=$fw_vars")
+          fi
 
           accel_args=()
           case "$host_os" in
@@ -263,8 +278,7 @@ EOF
             -smp "$smp" \
             -machine "$machine" \
             -cpu "$cpu" \
-            -drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" \
-            -drive "if=pflash,format=raw,file=$ovmf_vars" \
+            "''${firmware_args[@]}" \
             -drive "file=$run_image,if=virtio,format=qcow2" \
             "''${net_args[@]}" \
             -display none -serial mon:stdio
