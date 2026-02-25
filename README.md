@@ -63,17 +63,17 @@ The following language environments are available for IPK:
 
 #### C/C++
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#c"
+nix develop --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#c"
 ```
 
 #### C#
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#csharp"
+nix develop --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#csharp"
 ```
 
 #### CLISP
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#clisp"
+nix develop --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#clisp"
 ```
 
 ## VM Quick Start (QEMU)
@@ -87,7 +87,7 @@ nix run .#run-vm-qemu
 Without a local clone (Linux/WSL2), you can run directly from the repository URL:
 
 ```shell
-nix run "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu"
+nix run --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu"
 ```
 
 Without a local clone (macOS), use the same command. The wrapper now passes flake reference through Docker build flow.

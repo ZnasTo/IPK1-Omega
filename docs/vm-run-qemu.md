@@ -85,13 +85,27 @@ rm -f "$RUN_IMAGE"
 nix shell nixpkgs#qemu -c qemu-img create -f qcow2 -F qcow2 -b "$IMAGE" "$RUN_IMAGE"
 echo "$RUN_IMAGE"
 
-# The generated qcow image is EFI-based. Prepare OVMF firmware for UEFI boot.
-OVMF="$(nix build --no-link --print-out-paths nixpkgs#OVMF.fd)"
-OVMF_CODE="$(find "$OVMF/FV" -maxdepth 1 -type f -name 'OVMF_CODE*.fd' | head -n1)"
-OVMF_VARS_TEMPLATE="$(find "$OVMF/FV" -maxdepth 1 -type f -name 'OVMF_VARS*.fd' | head -n1)"
-[ -n "$OVMF_CODE" ] || { echo "OVMF_CODE*.fd not found in $OVMF/FV" >&2; exit 1; }
-[ -n "$OVMF_VARS_TEMPLATE" ] || { echo "OVMF_VARS*.fd not found in $OVMF/FV" >&2; exit 1; }
-cp -f "$OVMF_VARS_TEMPLATE" .vm/OVMF_VARS.fd
+# The generated qcow image is EFI-based.
+# Linux/WSL2: use OVMF from nixpkgs.
+# macOS: use EDK2 firmware bundled with qemu.
+HOST_OS="$(uname -s)"
+if [ "$HOST_OS" = Darwin ]; then
+  if [ "$GUEST_ARCH" = x86_64 ]; then
+    OVMF_CODE="$(nix shell nixpkgs#qemu -c sh -lc 'qbin=$(command -v qemu-system-x86_64); p=${qbin%/bin/*}; echo "$p/share/qemu/edk2-x86_64-code.fd"')"
+  else
+    OVMF_CODE="$(nix shell nixpkgs#qemu -c sh -lc 'qbin=$(command -v qemu-system-aarch64); p=${qbin%/bin/*}; echo "$p/share/qemu/edk2-aarch64-code.fd"')"
+  fi
+  [ -f "$OVMF_CODE" ] || { echo "Firmware not found: $OVMF_CODE" >&2; exit 1; }
+  USE_PFLASH=false
+else
+  OVMF="$(nix build --no-link --print-out-paths nixpkgs#OVMF.fd)"
+  OVMF_CODE="$(find "$OVMF/FV" -maxdepth 1 -type f -name 'OVMF_CODE*.fd' | head -n1)"
+  OVMF_VARS_TEMPLATE="$(find "$OVMF/FV" -maxdepth 1 -type f -name 'OVMF_VARS*.fd' | head -n1)"
+  [ -n "$OVMF_CODE" ] || { echo "OVMF_CODE*.fd not found in $OVMF/FV" >&2; exit 1; }
+  [ -n "$OVMF_VARS_TEMPLATE" ] || { echo "OVMF_VARS*.fd not found in $OVMF/FV" >&2; exit 1; }
+  cp -f "$OVMF_VARS_TEMPLATE" .vm/OVMF_VARS.fd
+  USE_PFLASH=true
+fi
 
 # If you previously ran QEMU as root and see "Permission denied" on .vm files:
 # rm -rf .vm && repeat this section.
@@ -135,6 +149,7 @@ nix shell nixpkgs#qemu -c \
   -smp 2 \
   -machine "$MACHINE_TYPE" \
   -cpu "$CPU_MODEL" \
+  $( [ "$USE_PFLASH" = true ] && printf '%s ' '-drive' "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" '-drive' 'if=pflash,format=raw,file=.vm/OVMF_VARS.fd' || printf '%s ' '-bios' "$OVMF_CODE" ) \
   -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
   -drive if=pflash,format=raw,file=".vm/OVMF_VARS.fd" \
   -drive "file=$RUN_IMAGE,if=virtio,format=qcow2" \
@@ -163,6 +178,7 @@ nix shell nixpkgs#qemu -c \
   -smp 2 \
   -machine "$MACHINE_TYPE" \
   -cpu "$CPU_MODEL" \
+  $( [ "$USE_PFLASH" = true ] && printf '%s ' '-drive' "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" '-drive' 'if=pflash,format=raw,file=.vm/OVMF_VARS.fd' || printf '%s ' '-bios' "$OVMF_CODE" ) \
   -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
   -drive if=pflash,format=raw,file=".vm/OVMF_VARS.fd" \
   -drive "file=$RUN_IMAGE,if=virtio,format=qcow2" \
@@ -197,8 +213,7 @@ sudo nix shell nixpkgs#qemu -c \
   -smp 2 \
   -machine "$MACHINE_TYPE" \
   -cpu "$CPU_MODEL" \
-  -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-  -drive if=pflash,format=raw,file=".vm/OVMF_VARS.fd" \
+  -bios "$OVMF_CODE" \
   -drive "file=$RUN_IMAGE,if=virtio,format=qcow2" \
   -nic "vmnet-bridged,ifname=$(route -n get default 2>/dev/null | awk '/interface:/{print $2; exit}'),model=virtio-net-pci" \
   -display none -serial mon:stdio
@@ -224,8 +239,7 @@ nix shell nixpkgs#qemu -c \
   -smp 2 \
   -machine "$MACHINE_TYPE" \
   -cpu "$CPU_MODEL" \
-  -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-  -drive if=pflash,format=raw,file=".vm/OVMF_VARS.fd" \
+  -bios "$OVMF_CODE" \
   -drive "file=$RUN_IMAGE,if=virtio,format=qcow2" \
   -netdev user,id=n1,hostfwd=tcp::2222-:22 \
   -device virtio-net-pci,netdev=n1 \
@@ -256,6 +270,7 @@ nix shell nixpkgs#qemu -c \
   -smp 2 \
   -machine "$MACHINE_TYPE" \
   -cpu "$CPU_MODEL" \
+  $( [ "$USE_PFLASH" = true ] && printf '%s ' '-drive' "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" '-drive' 'if=pflash,format=raw,file=.vm/OVMF_VARS.fd' || printf '%s ' '-bios' "$OVMF_CODE" ) \
   -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
   -drive if=pflash,format=raw,file=".vm/OVMF_VARS.fd" \
   -drive "file=$RUN_IMAGE,if=virtio,format=qcow2" \
