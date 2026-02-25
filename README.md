@@ -9,14 +9,14 @@ Always refer to the reference platform and architecture for closest possible rep
 
 
 ## Installing Nix
-For more information about installing and using Nix refer to https://nixos.org/download#nix-install. Supported systems and Linux, MacOS, Windows (WSL2), and Docker.
+For more information about installing and using Nix, refer to https://nixos.org/download#nix-install. Supported systems are Linux, macOS, Windows (WSL2), and Docker.
 
 For Windows (WSL2) and Linux use 
 ```shell
 sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install) --daemon
 ```
 
-For MacOS
+For macOS
 ```shell
 sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install)
 ```
@@ -37,7 +37,7 @@ All language related tools should become available in the shell right after star
 The development environments can also be started from a locally cloned repository:
 ```shell
 git clone https://git.fit.vutbr.cz/NESFIT/dev-envs.git
-nix develop ./dev-envs/ipk#c
+nix develop .#c
 ```
 
 You can also modify the environment definitions (`c.nix`, `csharp.nix` etc.) to, e.g.,
@@ -53,7 +53,7 @@ Modified environments will not be taken into account when evaluating your submis
 
 If you need a different language/environment, please open a PR adding a new devShell.
 
-### IPK
+### DevEnvs
 > ℹ️
 <span style="color:deepskyblue">
 Always refer to the individual project requirements to see which tools are allowed.
@@ -63,34 +63,51 @@ The following language environments are available for IPK:
 
 #### C/C++
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#c"
+nix develop --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#c"
 ```
 
 #### C#
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#csharp"
+nix develop --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#csharp"
 ```
 
 #### CLISP
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#clisp"
+nix develop --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#clisp"
 ```
 
+## VM Quick Start (QEMU)
 
-### ISA
-> ℹ️
-<span style="color:deepskyblue">
-Always refer to the individual project requirements to see which tools are allowed.
-</span>
+From a local clone of this repository, run:
 
-The following language environments are available for ISA:
-
-#### C/C++
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#c"
+nix run .#run-vm-qemu
 ```
 
-#### C# (.NET 9.0)
+Without a local clone (Linux/WSL2), you can run directly from the repository URL:
+
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#csharp"
+nix run --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu"
+```
+
+Without a local clone (macOS), use the same command. The wrapper now passes flake reference through Docker build flow.
+
+This command builds (or reuses) a QCOW image, prepares runtime artifacts in `.vm/`, and starts QEMU.
+
+For detailed VM usage and platform-specific options, see:
+- `docs/vm-build.md`
+- `docs/vm-run-qemu.md`
+
+## Cleanup
+
+Remove local VM runtime artifacts:
+
+```shell
+rm -rf .vm
+```
+
+Remove old/unreferenced Nix store paths:
+
+```shell
+nix-collect-garbage -d
 ```

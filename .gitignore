@@ -2,4 +2,23 @@
 # Ignore build outputs from performing a nix-build or `nix build` command
 result
 result-*
+.vm
 
+# ---> OpenTofu / Terraform local artifacts
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfplan
+*.plan
+.terraform.tfstate.lock.info
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ---> Local SSH private keys (keep public keys tracked)
+keys/*
+!keys/*.pub
+ipk-eval-lxc.tar.xz

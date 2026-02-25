@@ -1,0 +1,144 @@
+{ inputs, ... }:
+{
+  perSystem =
+    { pkgs, system, ... }:
+    let
+      linuxTargetSystem =
+        if pkgs.lib.hasPrefix "aarch64-" system then
+          "aarch64-linux"
+        else if pkgs.lib.hasPrefix "x86_64-" system then
+          "x86_64-linux"
+        else
+          "x86_64-linux";
+      supportsVirtualBox = linuxTargetSystem == "x86_64-linux";
+      supportsProxmoxLXC = linuxTargetSystem == "x86_64-linux";
+
+      vmModule =
+        { pkgs, ... }:
+        {
+          system.stateVersion = "25.11";
+
+          networking.hostName = "ipk-test";
+          time.timeZone = "UTC";
+
+          nix.settings.experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
+
+          # Keep boot logs visible when running QEMU with serial console.
+          boot.kernelParams = [
+            "console=tty0"
+            "console=ttyS0,115200n8"
+          ];
+          boot.initrd.availableKernelModules = [
+            "ahci"
+            "sd_mod"
+            "virtio_pci"
+            "virtio_blk"
+            "virtio_scsi"
+          ];
+
+          users.users.root.initialPassword = "root4lab";
+
+          users.users.student = {
+            isNormalUser = true;
+            initialPassword = "student4lab";
+            extraGroups = [ "wheel" ];
+            openssh.authorizedKeys.keyFiles = [
+              ../../keys/team_nesfit_ed25519.pub
+              ../../keys/vondracek.pub
+            ];
+          };
+          security.sudo.wheelNeedsPassword = false;
+
+          services.openssh = {
+            enable = true;
+            settings = {
+              PasswordAuthentication = true;
+              PermitRootLogin = "no";
+            };
+          };
+
+          documentation = {
+            enable = false;
+            info.enable = false;
+            man.enable = false;
+          };
+
+          environment.systemPackages = with pkgs; [
+            git
+            gnumake
+            gcc
+            pkg-config
+            libpcap
+            libnet
+          ];
+        };
+    in
+    {
+      packages = pkgs.lib.mkIf pkgs.stdenv.isLinux (
+        {
+          vm-qcow =
+            (inputs.nixpkgs.lib.nixosSystem {
+              system = linuxTargetSystem;
+              modules = [
+                vmModule
+                ({ lib, ... }: {
+                  virtualisation.diskSize = lib.mkForce (8 * 1024);
+                })
+                "${inputs.nixpkgs}/nixos/modules/virtualisation/disk-image.nix"
+              ];
+            }).config.system.build.image;
+
+          vm-vmware =
+            (inputs.nixpkgs.lib.nixosSystem {
+              system = linuxTargetSystem;
+              modules = [
+                vmModule
+                ({ lib, ... }: {
+                  vmware.baseImageSize = lib.mkForce (12 * 1024);
+                })
+                "${inputs.nixpkgs}/nixos/modules/virtualisation/vmware-image.nix"
+              ];
+            }).config.system.build.image;
+        }
+        // pkgs.lib.optionalAttrs supportsVirtualBox {
+          vm-virtualbox =
+            (inputs.nixpkgs.lib.nixosSystem {
+              system = linuxTargetSystem;
+              modules = [
+                vmModule
+                ({ lib, ... }: {
+                  virtualisation.diskSize = lib.mkForce (12 * 1024);
+                  virtualbox.baseImageFreeSpace = lib.mkForce (4 * 1024);
+                })
+                "${inputs.nixpkgs}/nixos/modules/virtualisation/virtualbox-image.nix"
+              ];
+            }).config.system.build.image;
+        }
+        // pkgs.lib.optionalAttrs supportsProxmoxLXC {
+          vm-proxmox-lxc =
+            (inputs.nixpkgs.lib.nixosSystem {
+              system = linuxTargetSystem;
+              modules = [
+                vmModule
+                ({ lib, ... }: {
+                  proxmoxLXC = {
+                    enable = true;
+                    manageNetwork = false;
+                    manageHostName = false;
+                    privileged = false;
+                  };
+                  services.openssh.settings = {
+                    PasswordAuthentication = lib.mkForce false;
+                    KbdInteractiveAuthentication = lib.mkForce false;
+                  };
+                })
+                "${inputs.nixpkgs}/nixos/modules/virtualisation/proxmox-lxc.nix"
+              ];
+            }).config.system.build.image;
+        }
+      );
+    };
+}

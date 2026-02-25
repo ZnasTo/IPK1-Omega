@@ -1,0 +1,81 @@
+{
+  "terraform": {
+    "required_providers": {
+      "proxmox": {
+        "source": "telmate/proxmox",
+        "version": "3.0.2-rc07"
+      }
+    }
+  },
+  "locals": {
+    "lxc_common": {
+      "target_node": "anton7",
+      "bridge": "vmbr2",
+      "gateway": "10.7.0.1",
+      "ostemplate": "local:vztmpl/ipk-eval-lxc.tar.xz",
+      "cores": "2",
+      "memory": "2048",
+      "swap": "0",
+      "storage": "local-data",
+      "rootfs_size": "8G",
+      "tags": "teaching,ipk",
+      "pool": "teaching-ipk"
+    },
+    "lxc_instances": {
+      "ipk-eval-01": {
+        "vmid": "1001",
+        "ip": "10.7.10.1/24"
+      },
+      "ipk-eval-02": {
+        "vmid": "1002",
+        "ip": "10.7.10.2/24"
+      }
+    }
+  },
+  "provider": {
+    "proxmox": [
+      {
+        "pm_tls_insecure": true,
+        "pm_api_url": "https://anton7.fit.vutbr.cz:8006/api2/json"
+      }
+    ]
+  },
+  "resource": {
+    "proxmox_lxc": {
+      "ipk-eval": {
+        "for_each": "${local.lxc_instances}",
+        "target_node": "${local.lxc_common.target_node}",
+        "features": [
+          {
+            "nesting": true
+          }
+        ],
+        "hostname": "${each.key}",
+        "network": [
+          {
+            "name": "eth0",
+            "bridge": "${local.lxc_common.bridge}",
+            "firewall": false,
+            "ip": "${each.value.ip}",
+            "gw": "${local.lxc_common.gateway}"
+          }
+        ],
+        "ostemplate": "${local.lxc_common.ostemplate}",
+        "cores": "${local.lxc_common.cores}",
+        "memory": "${local.lxc_common.memory}",
+        "onboot": true,
+        "rootfs": [
+          {
+            "storage": "${local.lxc_common.storage}",
+            "size": "${local.lxc_common.rootfs_size}"
+          }
+        ],
+        "start": true,
+        "swap": "${local.lxc_common.swap}",
+        "vmid": "${each.value.vmid}",
+        "tags": "${local.lxc_common.tags}",
+        "pool": "${local.lxc_common.pool}"
+      }
+    }
+  }
+}
