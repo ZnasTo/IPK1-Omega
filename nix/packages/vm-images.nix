@@ -45,6 +45,10 @@
             isNormalUser = true;
             initialPassword = "student4lab";
             extraGroups = [ "wheel" ];
+            openssh.authorizedKeys.keyFiles = [
+              ../../keys/team_nesfit_ed25519.pub
+              ../../keys/vondracek.pub
+            ];
           };
           security.sudo.wheelNeedsPassword = false;
 
