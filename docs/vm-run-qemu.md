@@ -310,19 +310,21 @@ ip -4 route get 1.1.1.1 | awk '{for (i=1;i<=NF;i++) if ($i=="src") {print $(i+1)
 Then from your host:
 
 ```bash
-ssh student@<vm-lan-ip>
+ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null student@<vm-lan-ip>
 ```
 
 NAT mode:
 
 ```bash
-ssh -p 2222 student@localhost
+ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 student@localhost
 ```
 
-If SSH warns about a changed host key after recreating the VM, remove the old entry and retry:
+Optional shorthand:
 
 ```bash
-ssh-keygen -R "[localhost]:2222"
+SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+ssh $SSH_OPTS student@<vm-lan-ip>
+ssh $SSH_OPTS -p 2222 student@localhost
 ```
 
 ## 5. Terminate a stuck QEMU instance
