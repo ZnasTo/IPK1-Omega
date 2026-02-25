@@ -37,7 +37,7 @@ All language related tools should become available in the shell right after star
 The development environments can also be started from a locally cloned repository:
 ```shell
 git clone https://git.fit.vutbr.cz/NESFIT/dev-envs.git
-nix develop ./dev-envs/ipk#c
+nix develop .#c
 ```
 
 You can also modify the environment definitions (`c.nix`, `csharp.nix` etc.) to, e.g.,
@@ -53,7 +53,7 @@ Modified environments will not be taken into account when evaluating your submis
 
 If you need a different language/environment, please open a PR adding a new devShell.
 
-### IPK
+### DevEnvs
 > ℹ️
 <span style="color:deepskyblue">
 Always refer to the individual project requirements to see which tools are allowed.
@@ -63,34 +63,15 @@ The following language environments are available for IPK:
 
 #### C/C++
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#c"
+nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#c"
 ```
 
 #### C#
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#csharp"
+nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#csharp"
 ```
 
 #### CLISP
 ```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=ipk#clisp"
-```
-
-
-### ISA
-> ℹ️
-<span style="color:deepskyblue">
-Always refer to the individual project requirements to see which tools are allowed.
-</span>
-
-The following language environments are available for ISA:
-
-#### C/C++
-```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#c"
-```
-
-#### C# (.NET 9.0)
-```shell
-nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git?dir=isa#csharp"
+nix develop "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#clisp"
 ```
