@@ -21,7 +21,6 @@ Optional flags:
 
 ```bash
 nix run .#run-vm-qemu -- --no-build
-nix run .#run-vm-qemu -- --network bridge --bridge br0
 ```
 
 Linux:
@@ -125,40 +124,7 @@ Default acceleration: `-accel kvm -accel tcg` (KVM first, TCG fallback).
 
 Use `qemu-system-x86_64` for `GUEST_ARCH=x86_64`, or `qemu-system-aarch64` for `GUEST_ARCH=aarch64`.
 
-Bridged default (requires host bridge setup):
-
-```bash
-sudo mkdir -p /etc/qemu
-echo "allow br0" | sudo tee /etc/qemu/bridge.conf
-ip link show br0
-
-if [ "$GUEST_ARCH" = x86_64 ]; then
-  QEMU_BIN=qemu-system-x86_64
-  MACHINE_TYPE=q35
-  CPU_MODEL=max
-else
-  QEMU_BIN=qemu-system-aarch64
-  MACHINE_TYPE=virt
-  CPU_MODEL=cortex-a72
-fi
-
-nix shell nixpkgs#qemu -c \
-  "$QEMU_BIN" \
-  -accel kvm -accel tcg \
-  -m 2048 \
-  -smp 2 \
-  -machine "$MACHINE_TYPE" \
-  -cpu "$CPU_MODEL" \
-  $( [ "$USE_PFLASH" = true ] && printf '%s ' '-drive' "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" '-drive' 'if=pflash,format=raw,file=.vm/OVMF_VARS.fd' || printf '%s ' '-bios' "$OVMF_CODE" ) \
-  -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
-  -drive if=pflash,format=raw,file=".vm/OVMF_VARS.fd" \
-  -drive "file=$RUN_IMAGE,if=virtio,format=qcow2" \
-  -netdev bridge,id=n1,br=br0 \
-  -device virtio-net-pci,netdev=n1 \
-  -display none -serial mon:stdio
-```
-
-NAT fallback (no bridge setup needed):
+Use NAT:
 
 ```bash
 if [ "$GUEST_ARCH" = x86_64 ]; then
@@ -193,33 +159,7 @@ Default acceleration: `-accel hvf -accel tcg` (HVF first, TCG fallback).
 
 Use `qemu-system-x86_64` for `GUEST_ARCH=x86_64`, or `qemu-system-aarch64` for `GUEST_ARCH=aarch64`.
 
-Bridged default (vmnet):
-
-```bash
-if [ "$GUEST_ARCH" = x86_64 ]; then
-  QEMU_BIN=qemu-system-x86_64
-  MACHINE_TYPE=q35
-  CPU_MODEL=max
-else
-  QEMU_BIN=qemu-system-aarch64
-  MACHINE_TYPE=virt
-  CPU_MODEL=cortex-a72
-fi
-
-sudo nix shell nixpkgs#qemu -c \
-  "$QEMU_BIN" \
-  -accel hvf -accel tcg \
-  -m 2048 \
-  -smp 2 \
-  -machine "$MACHINE_TYPE" \
-  -cpu "$CPU_MODEL" \
-  -bios "$OVMF_CODE" \
-  -drive "file=$RUN_IMAGE,if=virtio,format=qcow2" \
-  -nic "vmnet-bridged,ifname=$(route -n get default 2>/dev/null | awk '/interface:/{print $2; exit}'),model=virtio-net-pci" \
-  -display none -serial mon:stdio
-```
-
-NAT fallback:
+Use NAT:
 
 ```bash
 if [ "$GUEST_ARCH" = x86_64 ]; then
@@ -282,38 +222,13 @@ nix shell nixpkgs#qemu -c \
 Notes:
 - `-display none -serial mon:stdio` keeps boot and serial logs visible in terminal.
 - Default lab user is `student` with password `student4lab` (root: `root` / `root4lab`).
-- Bridged mode gives the VM a LAN IP.
 - NAT mode uses SSH forwarding to `127.0.0.1:2222`.
 - UEFI boot is required for `nixos-image-efi-*`; these commands use OVMF to avoid SeaBIOS/iPXE boot stalls.
 - Do not combine `-monitor stdio` with `-serial stdio`; both need the same stdio backend and QEMU will fail.
 - For NAT mode, verify boot from a second terminal:
   `ssh -p 2222 student@localhost`
 
-## 4. Connect over SSH
-
-Bridged mode:
-
-If you do not know the guest IP yet, log in via local console first and query it:
-
-```bash
-# inside the VM console
-ip -4 -br addr show
-```
-
-or (single primary address):
-
-```bash
-# inside the VM console
-ip -4 route get 1.1.1.1 | awk '{for (i=1;i<=NF;i++) if ($i=="src") {print $(i+1); exit}}'
-```
-
-Then from your host:
-
-```bash
-ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null student@<vm-lan-ip>
-```
-
-NAT mode:
+## 4. Connect over SSH (NAT)
 
 ```bash
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 student@localhost
@@ -327,11 +242,52 @@ Optional shorthand:
 
 ```bash
 SSH_OPTS="-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
-ssh $SSH_OPTS student@<vm-lan-ip>
 ssh $SSH_OPTS -p 2222 student@localhost
 ```
 
-## 5. Shutdown VM cleanly
+## 5. Tunnel TCP/UDP ports over SSH
+
+#### TCP (host `localhost:8080` -> VM `127.0.0.1:80`):
+
+```bash
+ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  -p 2222 -N -L 8080:127.0.0.1:80 student@localhost
+```
+
+Then on host:
+
+```bash
+curl http://127.0.0.1:8080
+```
+
+SSH forwards TCP directly. 
+
+#### UDP (host `localhost:5300` -> VM `127.0.0.1:53`):
+
+For UDP, wrap UDP with `socat` on both sides:
+
+VM side (inside SSH session to VM):
+
+```bash
+nix shell nixpkgs#socat -c \
+  socat TCP-LISTEN:1053,reuseaddr,fork UDP:127.0.0.1:53
+```
+
+Host side terminal 1 (create SSH TCP tunnel to VM):
+
+```bash
+ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  -p 2222 -N -L 1053:127.0.0.1:1053 student@localhost
+```
+
+Host side terminal 2 (expose local UDP port -> SSH tunnel TCP endpoint):
+
+```bash
+nix shell nixpkgs#socat -c \
+  socat UDP-LISTEN:5300,reuseaddr,fork TCP:127.0.0.1:1053
+```
+
+## 6. Shutdown VM cleanly
 
 Inside the VM:
 
@@ -341,7 +297,7 @@ sudo shutdown -h now
 
 Wait until the VM powers off and QEMU exits.
 
-## 6. Terminate a stuck QEMU instance
+## 7. Terminate a stuck QEMU instance
 
 Foreground run:
 
@@ -383,8 +339,6 @@ rm -f .vm/run.qcow2.lck .vm/OVMF_VARS.fd.lck
 - This guide enables `-accel hvf -accel tcg` by default:
   - QEMU tries HVF first.
   - If HVF is not available, it falls back to TCG automatically.
-- macOS bridged networking uses the `vmnet-bridged` backend and is independent of Linux `bridge.conf` setup.
-- `sudo` is typically required for vmnet bridged mode.
 
 ### Windows (WSL2)
 
