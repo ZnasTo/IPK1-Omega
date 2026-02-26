@@ -15,169 +15,169 @@
           pkgs.rsync
         ];
         text = ''
-          set -euo pipefail
+                    set -euo pipefail
 
-          usage() {
-            code="''${1:-2}"
-            cat >&2 <<'EOF'
-Usage: run-proxmox-lxc-deploy [options]
+                    usage() {
+                      code="''${1:-2}"
+                      cat >&2 <<'EOF'
+          Usage: run-proxmox-lxc-deploy [options]
 
-Builds vm-proxmox-lxc, prepares fixed template file, rsyncs it to Proxmox,
-then runs OpenTofu deployment from evaluation/lxc.tf.json.
+          Builds vm-proxmox-lxc, prepares fixed template file, rsyncs it to Proxmox,
+          then runs OpenTofu deployment from evaluation/lxc.tf.json.
 
-Options:
-  --flake REF            Flake reference to use for image build
-  --template-name NAME   Local fixed template filename (default: ipk-eval-lxc.tar.xz)
-  --ssh-key PATH         SSH private key for rsync (default: ./keys/team_nesfit_ed25519)
-  --remote-user USER     Proxmox SSH user (default: root)
-  --remote-host HOST     Proxmox SSH host (default: anton7.fit.vutbr.cz)
-  --remote-path PATH     Remote template cache path (default: /var/lib/vz/template/cache/)
-  --tofu-dir DIR         OpenTofu config dir (default: ./evaluation)
-  --tofu-action ACTION   apply|plan|destroy|redeploy|none (default: apply; destroy skips build/rsync)
-  --auto-approve         Pass -auto-approve for apply/destroy
-  --no-build             Skip nix build
-  --no-rsync             Skip rsync upload
-  -h, --help             Show this help
-EOF
-            exit "$code"
-          }
+          Options:
+            --flake REF            Flake reference to use for image build
+            --template-name NAME   Local fixed template filename (default: ipk-eval-lxc.tar.xz)
+            --ssh-key PATH         SSH private key for rsync (default: ./keys/team_nesfit_ed25519)
+            --remote-user USER     Proxmox SSH user (default: root)
+            --remote-host HOST     Proxmox SSH host (default: anton7.fit.vutbr.cz)
+            --remote-path PATH     Remote template cache path (default: /var/lib/vz/template/cache/)
+            --tofu-dir DIR         OpenTofu config dir (default: ./evaluation)
+            --tofu-action ACTION   apply|plan|destroy|redeploy|none (default: apply; destroy skips build/rsync)
+            --auto-approve         Pass -auto-approve for apply/destroy
+            --no-build             Skip nix build
+            --no-rsync             Skip rsync upload
+            -h, --help             Show this help
+          EOF
+                      exit "$code"
+                    }
 
-          flake_ref_override=""
-          template_name="ipk-eval-lxc.tar.xz"
-          ssh_key="./keys/team_nesfit_ed25519"
-          remote_user="root"
-          remote_host="anton7.fit.vutbr.cz"
-          remote_path="/var/lib/vz/template/cache/"
-          tofu_dir="./evaluation"
-          tofu_action="apply"
-          auto_approve=false
-          do_build=true
-          do_rsync=true
+                    flake_ref_override=""
+                    template_name="ipk-eval-lxc.tar.xz"
+                    ssh_key="./keys/team_nesfit_ed25519"
+                    remote_user="root"
+                    remote_host="anton7.fit.vutbr.cz"
+                    remote_path="/var/lib/vz/template/cache/"
+                    tofu_dir="./evaluation"
+                    tofu_action="apply"
+                    auto_approve=false
+                    do_build=true
+                    do_rsync=true
 
-          while [ "$#" -gt 0 ]; do
-            case "$1" in
-              --flake) shift || usage; flake_ref_override="''${1:-}" ;;
-              --template-name) shift || usage; template_name="''${1:-}" ;;
-              --ssh-key) shift || usage; ssh_key="''${1:-}" ;;
-              --remote-user) shift || usage; remote_user="''${1:-}" ;;
-              --remote-host) shift || usage; remote_host="''${1:-}" ;;
-              --remote-path) shift || usage; remote_path="''${1:-}" ;;
-              --tofu-dir) shift || usage; tofu_dir="''${1:-}" ;;
-              --tofu-action) shift || usage; tofu_action="''${1:-}" ;;
-              --auto-approve) auto_approve=true ;;
-              --no-build) do_build=false ;;
-              --no-rsync) do_rsync=false ;;
-              -h|--help) usage 0 ;;
-              *) echo "Unknown option: $1" >&2; usage ;;
-            esac
-            shift || true
-          done
+                    while [ "$#" -gt 0 ]; do
+                      case "$1" in
+                        --flake) shift || usage; flake_ref_override="''${1:-}" ;;
+                        --template-name) shift || usage; template_name="''${1:-}" ;;
+                        --ssh-key) shift || usage; ssh_key="''${1:-}" ;;
+                        --remote-user) shift || usage; remote_user="''${1:-}" ;;
+                        --remote-host) shift || usage; remote_host="''${1:-}" ;;
+                        --remote-path) shift || usage; remote_path="''${1:-}" ;;
+                        --tofu-dir) shift || usage; tofu_dir="''${1:-}" ;;
+                        --tofu-action) shift || usage; tofu_action="''${1:-}" ;;
+                        --auto-approve) auto_approve=true ;;
+                        --no-build) do_build=false ;;
+                        --no-rsync) do_rsync=false ;;
+                        -h|--help) usage 0 ;;
+                        *) echo "Unknown option: $1" >&2; usage ;;
+                      esac
+                      shift || true
+                    done
 
-          case "$tofu_action" in
-            apply|plan|destroy|redeploy|none) ;;
-            *) echo "--tofu-action must be one of: apply|plan|destroy|redeploy|none" >&2; exit 2 ;;
-          esac
+                    case "$tofu_action" in
+                      apply|plan|destroy|redeploy|none) ;;
+                      *) echo "--tofu-action must be one of: apply|plan|destroy|redeploy|none" >&2; exit 2 ;;
+                    esac
 
-          if [ "$tofu_action" = destroy ]; then
-            if [ "$do_build" = true ]; then
-              echo "Skipping build for --tofu-action destroy."
-              do_build=false
-            fi
-            if [ "$do_rsync" = true ]; then
-              echo "Skipping rsync for --tofu-action destroy."
-              do_rsync=false
-            fi
-          fi
+                    if [ "$tofu_action" = destroy ]; then
+                      if [ "$do_build" = true ]; then
+                        echo "Skipping build for --tofu-action destroy."
+                        do_build=false
+                      fi
+                      if [ "$do_rsync" = true ]; then
+                        echo "Skipping rsync for --tofu-action destroy."
+                        do_rsync=false
+                      fi
+                    fi
 
-          if [ -n "$flake_ref_override" ]; then
-            flake_ref="$flake_ref_override"
-          else
-            flake_root=""
-            if [ -f "$PWD/flake.nix" ]; then
-              flake_root="$PWD"
-            elif git_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
-              if [ -f "$git_root/flake.nix" ]; then
-                flake_root="$git_root"
-              fi
-            fi
-            if [ -n "$flake_root" ]; then
-              flake_ref="path:$flake_root"
-            else
-              flake_ref="git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git"
-            fi
-          fi
+                    if [ -n "$flake_ref_override" ]; then
+                      flake_ref="$flake_ref_override"
+                    else
+                      flake_root=""
+                      if [ -f "$PWD/flake.nix" ]; then
+                        flake_root="$PWD"
+                      elif git_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+                        if [ -f "$git_root/flake.nix" ]; then
+                          flake_root="$git_root"
+                        fi
+                      fi
+                      if [ -n "$flake_root" ]; then
+                        flake_ref="path:$flake_root"
+                      else
+                        flake_ref="git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git"
+                      fi
+                    fi
 
-          if [ "$do_build" = true ] || [ "$do_rsync" = true ]; then
-            if [ "$do_build" = true ]; then
-              echo "Building vm-proxmox-lxc..."
-              nix build "$flake_ref#packages.x86_64-linux.vm-proxmox-lxc"
-            fi
+                    if [ "$do_build" = true ] || [ "$do_rsync" = true ]; then
+                      if [ "$do_build" = true ]; then
+                        echo "Building vm-proxmox-lxc..."
+                        nix build "$flake_ref#packages.x86_64-linux.vm-proxmox-lxc"
+                      fi
 
-            artifact="$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)"
-            [ -n "$artifact" ] || {
-              echo "No .tar.xz artifact found in ./result" >&2
-              exit 1
-            }
-            cp -f "$artifact" "$template_name"
-            echo "Prepared local template: $template_name"
+                      artifact="$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)"
+                      [ -n "$artifact" ] || {
+                        echo "No .tar.xz artifact found in ./result" >&2
+                        exit 1
+                      }
+                      cp -f "$artifact" "$template_name"
+                      echo "Prepared local template: $template_name"
 
-            if [ "$do_rsync" = true ]; then
-              [ -f "$ssh_key" ] || { echo "SSH key not found: $ssh_key" >&2; exit 1; }
-              chmod 600 "$ssh_key" || true
-              echo "Uploading template via rsync..."
-              rsync -av --progress -e "ssh -i $ssh_key" \
-                "$template_name" \
-                "$remote_user@$remote_host:$remote_path"
-            fi
-          fi
+                      if [ "$do_rsync" = true ]; then
+                        [ -f "$ssh_key" ] || { echo "SSH key not found: $ssh_key" >&2; exit 1; }
+                        chmod 600 "$ssh_key" || true
+                        echo "Uploading template via rsync..."
+                        rsync -av --progress -e "ssh -i $ssh_key" \
+                          "$template_name" \
+                          "$remote_user@$remote_host:$remote_path"
+                      fi
+                    fi
 
-          if [ "$tofu_action" = "none" ]; then
-            echo "Skipping OpenTofu (--tofu-action none)."
-            exit 0
-          fi
+                    if [ "$tofu_action" = "none" ]; then
+                      echo "Skipping OpenTofu (--tofu-action none)."
+                      exit 0
+                    fi
 
-          [ -d "$tofu_dir" ] || { echo "OpenTofu dir not found: $tofu_dir" >&2; exit 1; }
-          [ -f "$tofu_dir/lxc.tf.json" ] || {
-            echo "Expected config not found: $tofu_dir/lxc.tf.json" >&2
-            exit 1
-          }
+                    [ -d "$tofu_dir" ] || { echo "OpenTofu dir not found: $tofu_dir" >&2; exit 1; }
+                    [ -f "$tofu_dir/lxc.tf.json" ] || {
+                      echo "Expected config not found: $tofu_dir/lxc.tf.json" >&2
+                      exit 1
+                    }
 
-          echo "Running OpenTofu init..."
-          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" init
+                    echo "Running OpenTofu init..."
+                    nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" init
 
-          case "$tofu_action" in
-            plan)
-              nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
-              ;;
-            apply)
-              nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
-              if [ "$auto_approve" = true ]; then
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -auto-approve
-              else
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply
-              fi
-              ;;
-            destroy)
-              if [ "$auto_approve" = true ]; then
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -auto-approve
-              else
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy
-              fi
-              ;;
-            redeploy)
-              if [ "$auto_approve" = true ]; then
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -auto-approve
-              else
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy
-              fi
-              nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
-              if [ "$auto_approve" = true ]; then
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -auto-approve
-              else
-                nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply
-              fi
-              ;;
-          esac
+                    case "$tofu_action" in
+                      plan)
+                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
+                        ;;
+                      apply)
+                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
+                        if [ "$auto_approve" = true ]; then
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -auto-approve
+                        else
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply
+                        fi
+                        ;;
+                      destroy)
+                        if [ "$auto_approve" = true ]; then
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -auto-approve
+                        else
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy
+                        fi
+                        ;;
+                      redeploy)
+                        if [ "$auto_approve" = true ]; then
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -auto-approve
+                        else
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy
+                        fi
+                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
+                        if [ "$auto_approve" = true ]; then
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -auto-approve
+                        else
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply
+                        fi
+                        ;;
+                    esac
         '';
       };
     };
