@@ -1,5 +1,6 @@
 # Shared Development Environments
 Use this guide to conveniently set up reference development environments on almost any machine/platform.
+Additional detailed guides are available in [`./docs`](./docs).
 
 > ⚠️
 <span style="color:orange">
@@ -95,8 +96,9 @@ Without a local clone (macOS), use the same command. The wrapper now passes flak
 This command builds (or reuses) a QCOW image, prepares runtime artifacts in `.vm/`, and starts QEMU.
 
 For detailed VM usage and platform-specific options, see:
-- `docs/vm-build.md`
-- `docs/vm-run-qemu.md`
+- [`./docs`](./docs)
+- [`./docs/vm-build.md`](./docs/vm-build.md)
+- [`./docs/vm-run-qemu.md`](./docs/vm-run-qemu.md)
 
 ## Cleanup
 
