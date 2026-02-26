@@ -281,7 +281,7 @@ nix shell nixpkgs#qemu -c \
 
 Notes:
 - `-display none -serial mon:stdio` keeps boot and serial logs visible in terminal.
-- Default lab user is `student` (password from your image config).
+- Default lab user is `student` with password `student4lab` (root: `root` / `root4lab`).
 - Bridged mode gives the VM a LAN IP.
 - NAT mode uses SSH forwarding to `127.0.0.1:2222`.
 - UEFI boot is required for `nixos-image-efi-*`; these commands use OVMF to avoid SeaBIOS/iPXE boot stalls.
@@ -319,6 +319,10 @@ NAT mode:
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 student@localhost
 ```
 
+Default login:
+- user: `student`
+- password: `student4lab`
+
 Optional shorthand:
 
 ```bash
@@ -327,7 +331,17 @@ ssh $SSH_OPTS student@<vm-lan-ip>
 ssh $SSH_OPTS -p 2222 student@localhost
 ```
 
-## 5. Terminate a stuck QEMU instance
+## 5. Shutdown VM cleanly
+
+Inside the VM:
+
+```bash
+sudo shutdown -h now
+```
+
+Wait until the VM powers off and QEMU exits.
+
+## 6. Terminate a stuck QEMU instance
 
 Foreground run:
 

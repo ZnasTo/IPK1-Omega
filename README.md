@@ -95,6 +95,28 @@ Without a local clone (macOS), use the same command. The wrapper now passes flak
 
 This command builds (or reuses) a QCOW image, prepares runtime artifacts in `.vm/`, and starts QEMU.
 
+### SSH login (NAT mode)
+
+After boot, connect from another terminal:
+
+```shell
+ssh -p 2222 student@localhost
+```
+
+Default credentials:
+- user: `student`
+- password: `student4lab`
+
+### Shutdown VM
+
+Preferred (inside VM):
+
+```shell
+sudo shutdown -h now
+```
+
+If QEMU is running in foreground, you can also stop it with `Ctrl+C`.
+
 For detailed VM usage and platform-specific options, see:
 - [`./docs`](./docs)
 - [`./docs/vm-build.md`](./docs/vm-build.md)
