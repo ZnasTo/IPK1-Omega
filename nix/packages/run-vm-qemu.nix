@@ -200,11 +200,39 @@ EOF
             qemu_prefix="''${qemu_path%/bin/*}"
             qemu_share="$qemu_prefix/share/qemu"
             case "$guest_arch" in
-              x86_64) fw_code="$qemu_share/edk2-x86_64-code.fd" ;;
-              aarch64) fw_code="$qemu_share/edk2-aarch64-code.fd" ;;
+              x86_64)
+                fw_candidates=(
+                  "$qemu_share/edk2-x86_64-code.fd"
+                  "$qemu_share/edk2-i386-code.fd"
+                  "$qemu_share/edk2-x86_64-secure-code.fd"
+                  "$qemu_share/edk2-i386-secure-code.fd"
+                )
+                ;;
+              aarch64)
+                fw_candidates=(
+                  "$qemu_share/edk2-aarch64-code.fd"
+                  "$qemu_share/edk2-arm-code.fd"
+                )
+                ;;
               *) echo "Unsupported guest arch: $guest_arch" >&2; exit 1 ;;
             esac
-            [ -f "$fw_code" ] || { echo "Firmware not found: $fw_code" >&2; exit 1; }
+            fw_code=""
+            for candidate in "''${fw_candidates[@]}"; do
+              if [ -f "$candidate" ]; then
+                fw_code="$candidate"
+                break
+              fi
+            done
+            if [ -z "$fw_code" ]; then
+              echo "Could not find EDK2 firmware in $qemu_share for $guest_arch." >&2
+              echo "Tried:" >&2
+              for candidate in "''${fw_candidates[@]}"; do
+                echo "  $candidate" >&2
+              done
+              echo "Available EDK2 files:" >&2
+              find "$qemu_share" -maxdepth 1 -type f -name 'edk2-*.fd' -print | awk '{print "  " $0}' >&2 || true
+              exit 1
+            fi
             firmware_args=(-bios "$fw_code")
           else
             ovmf_path="${if pkgs.stdenv.isDarwin then "/dev/null" else pkgs.OVMF.fd}"
