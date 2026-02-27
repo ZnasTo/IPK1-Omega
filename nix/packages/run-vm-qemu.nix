@@ -201,39 +201,66 @@
                       qemu_share="$qemu_prefix/share/qemu"
                       case "$guest_arch" in
                         x86_64)
-                          fw_candidates=(
+                          fw_code_candidates=(
                             "$qemu_share/edk2-x86_64-code.fd"
                             "$qemu_share/edk2-i386-code.fd"
                             "$qemu_share/edk2-x86_64-secure-code.fd"
                             "$qemu_share/edk2-i386-secure-code.fd"
                           )
+                          fw_vars_candidates=(
+                            "$qemu_share/edk2-x86_64-vars.fd"
+                            "$qemu_share/edk2-i386-vars.fd"
+                          )
                           ;;
                         aarch64)
-                          fw_candidates=(
+                          fw_code_candidates=(
                             "$qemu_share/edk2-aarch64-code.fd"
                             "$qemu_share/edk2-arm-code.fd"
+                          )
+                          fw_vars_candidates=(
+                            "$qemu_share/edk2-aarch64-vars.fd"
+                            "$qemu_share/edk2-arm-vars.fd"
                           )
                           ;;
                         *) echo "Unsupported guest arch: $guest_arch" >&2; exit 1 ;;
                       esac
                       fw_code=""
-                      for candidate in "''${fw_candidates[@]}"; do
+                      fw_vars_tpl=""
+                      for candidate in "''${fw_code_candidates[@]}"; do
                         if [ -f "$candidate" ]; then
                           fw_code="$candidate"
                           break
                         fi
                       done
+                      for candidate in "''${fw_vars_candidates[@]}"; do
+                        if [ -f "$candidate" ]; then
+                          fw_vars_tpl="$candidate"
+                          break
+                        fi
+                      done
                       if [ -z "$fw_code" ]; then
-                        echo "Could not find EDK2 firmware in $qemu_share for $guest_arch." >&2
-                        echo "Tried:" >&2
-                        for candidate in "''${fw_candidates[@]}"; do
+                        echo "Could not find EDK2 CODE firmware in $qemu_share for $guest_arch." >&2
+                        echo "Tried code candidates:" >&2
+                        for candidate in "''${fw_code_candidates[@]}"; do
                           echo "  $candidate" >&2
                         done
                         echo "Available EDK2 files:" >&2
                         find "$qemu_share" -maxdepth 1 -type f -name 'edk2-*.fd' -print | awk '{print "  " $0}' >&2 || true
                         exit 1
                       fi
-                      firmware_args=(-bios "$fw_code")
+                      if [ -z "$fw_vars_tpl" ]; then
+                        echo "Could not find EDK2 VARS template in $qemu_share for $guest_arch." >&2
+                        echo "Tried vars candidates:" >&2
+                        for candidate in "''${fw_vars_candidates[@]}"; do
+                          echo "  $candidate" >&2
+                        done
+                        echo "Available EDK2 files:" >&2
+                        find "$qemu_share" -maxdepth 1 -type f -name 'edk2-*.fd' -print | awk '{print "  " $0}' >&2 || true
+                        exit 1
+                      fi
+                      cp -f "$fw_vars_tpl" "$fw_vars"
+                      chmod u+rw "$fw_vars" "$run_image" >/dev/null 2>&1 || true
+                      firmware_args=(-drive "if=pflash,format=raw,readonly=on,file=$fw_code" -drive "if=pflash,format=raw,file=$fw_vars")
                     else
                       ovmf_path="${if pkgs.stdenv.isDarwin then "/dev/null" else pkgs.OVMF.fd}"
                       ovmf_code="$(find "$ovmf_path/FV" -maxdepth 1 -type f -name "$fw_code_pattern" | head -n1)"
