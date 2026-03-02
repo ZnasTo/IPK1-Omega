@@ -49,10 +49,12 @@ Available packages can be found [here](https://search.nixos.org/packages?channel
 
 > ⚠️
 <span style="color:orange">
-Modified environments will not be taken into account when evaluating your submission.
+Modified environments will not be taken into account when evaluating your submission unless the changes are committed in this repository.
+Any local or external modifications outside this concrete repository are ignored during evaluation.
 </span>
 
 If you need a different language/environment, please open a PR adding a new devShell.
+For contributor instructions, see [How to add a devShell](./nix/devShells/README.md).
 
 ### DevEnvs
 > ℹ️
