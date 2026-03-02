@@ -154,3 +154,43 @@ ssh -p 10122 \
   -o UserKnownHostsFile=/dev/null \
   student@anton7.fit.vutbr.cz
 ```
+
+## Evaluation Dev Shells
+
+Two dedicated dev shells are available for local test tooling:
+
+Student machine tools (`nmap`):
+
+```bash
+nix develop .#evaluation-student
+```
+
+Target machine tools (`ncat`, `yq`, `python3.12`, `python3.12-venv`, `pip`):
+
+```bash
+nix develop .#evaluation-target
+```
+
+Notes:
+- `ncat` is provided by the `nmap` package.
+- `python3.12-venv` maps to Python's built-in `venv` module (`python3.12 -m venv ...`).
+
+### Combining Dev Shells in One Command
+
+When you need tools from multiple shells at once (for example `evaluation-student` + `c`), you can nest `nix develop`:
+
+```bash
+nix develop .#evaluation-student -c \
+  nix develop .#c -c \
+  make
+```
+
+Example with an explicit target:
+
+```bash
+nix develop .#evaluation-student -c \
+  nix develop .#c -c \
+  make all
+```
+
+This is useful when your `Makefile` builds a C program (from shell `c`) and your test flow still needs `nmap`/`ncat` tools (from shell `evaluation-student`).
