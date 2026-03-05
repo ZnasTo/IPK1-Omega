@@ -156,6 +156,50 @@ Destroy when done:
 nix shell nixpkgs#opentofu -c tofu destroy -auto-approve
 ```
 
+## NAT Port Forwards (10 Pairs)
+
+Template format:
+
+```text
+#<EXTERNAL_PORT> <INTERNAL_PORT> <PROTOCOL> <INTERNAL_HOST>
+```
+
+Suggested SSH forwards for pairs `p01..p10`:
+
+```text
+# IPK eval (10 pairs)
+# p01
+10122   22      tcp     10.7.10.1
+10222   22      tcp     10.7.10.2
+# p02
+10322   22      tcp     10.7.10.3
+10422   22      tcp     10.7.10.4
+# p03
+10522   22      tcp     10.7.10.5
+10622   22      tcp     10.7.10.6
+# p04
+10722   22      tcp     10.7.10.7
+10822   22      tcp     10.7.10.8
+# p05
+10922   22      tcp     10.7.10.9
+11022   22      tcp     10.7.10.10
+# p06
+11122   22      tcp     10.7.10.11
+11222   22      tcp     10.7.10.12
+# p07
+11322   22      tcp     10.7.10.13
+11422   22      tcp     10.7.10.14
+# p08
+11522   22      tcp     10.7.10.15
+11622   22      tcp     10.7.10.16
+# p09
+11722   22      tcp     10.7.10.17
+11822   22      tcp     10.7.10.18
+# p10
+11922   22      tcp     10.7.10.19
+12022   22      tcp     10.7.10.20
+```
+
 Test SSH access (port-forwarded) with key auth and host fingerprint checks disabled:
 
 ```bash

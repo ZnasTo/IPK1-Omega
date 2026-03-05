@@ -21,4 +21,7 @@ override.tf.json
 # ---> Local SSH private keys (keep public keys tracked)
 keys/*
 !keys/*.pub
+
+# ---> Local Proxmox LXC template artifacts
 ipk-eval-lxc.tar.xz
+ipk-eval-lxc-*.tar.xz
