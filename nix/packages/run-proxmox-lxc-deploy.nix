@@ -36,6 +36,7 @@
             --remote-path PATH     Remote template cache path (default: /var/lib/vz/template/cache/)
             --tofu-dir DIR         OpenTofu config dir (default: ./evaluation)
             --tofu-action ACTION   apply|plan|destroy|redeploy|none (default: apply; destroy skips build/rsync)
+            --tofu-parallelism N   OpenTofu parallelism (default: 2)
             --auto-approve         Pass -auto-approve for apply/destroy
             --no-build             Skip nix build
             --no-rsync             Skip rsync upload
@@ -53,6 +54,7 @@
                     remote_path="/var/lib/vz/template/cache/"
                     tofu_dir="./evaluation"
                     tofu_action="apply"
+                    tofu_parallelism=2
                     auto_approve=false
                     do_build=true
                     do_rsync=true
@@ -68,6 +70,7 @@
                         --remote-path) shift || usage; remote_path="''${1:-}" ;;
                         --tofu-dir) shift || usage; tofu_dir="''${1:-}" ;;
                         --tofu-action) shift || usage; tofu_action="''${1:-}" ;;
+                        --tofu-parallelism) shift || usage; tofu_parallelism="''${1:-}" ;;
                         --auto-approve) auto_approve=true ;;
                         --no-build) do_build=false ;;
                         --no-rsync) do_rsync=false ;;
@@ -81,6 +84,14 @@
                       apply|plan|destroy|redeploy|none) ;;
                       *) echo "--tofu-action must be one of: apply|plan|destroy|redeploy|none" >&2; exit 2 ;;
                     esac
+                    if ! printf "%s" "$tofu_parallelism" | grep -Eq '^[0-9]+$'; then
+                      echo "--tofu-parallelism must be a positive integer" >&2
+                      exit 2
+                    fi
+                    [ "$tofu_parallelism" -gt 0 ] || {
+                      echo "--tofu-parallelism must be > 0" >&2
+                      exit 2
+                    }
 
                     if [ "$tofu_action" = destroy ]; then
                       if [ "$do_build" = true ]; then
@@ -169,34 +180,34 @@
 
                     case "$tofu_action" in
                       plan)
-                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
+                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan -parallelism="$tofu_parallelism"
                         ;;
                       apply)
-                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
+                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan -parallelism="$tofu_parallelism"
                         if [ "$auto_approve" = true ]; then
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -auto-approve
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -parallelism="$tofu_parallelism" -auto-approve
                         else
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -parallelism="$tofu_parallelism"
                         fi
                         ;;
                       destroy)
                         if [ "$auto_approve" = true ]; then
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -auto-approve
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -parallelism="$tofu_parallelism" -auto-approve
                         else
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -parallelism="$tofu_parallelism"
                         fi
                         ;;
                       redeploy)
                         if [ "$auto_approve" = true ]; then
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -auto-approve
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -parallelism="$tofu_parallelism" -auto-approve
                         else
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" destroy -parallelism="$tofu_parallelism"
                         fi
-                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan
+                        nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" plan -parallelism="$tofu_parallelism"
                         if [ "$auto_approve" = true ]; then
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -auto-approve
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -parallelism="$tofu_parallelism" -auto-approve
                         else
-                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply
+                          nix shell nixpkgs#opentofu -c tofu -chdir="$tofu_dir" apply -parallelism="$tofu_parallelism"
                         fi
                         ;;
                     esac

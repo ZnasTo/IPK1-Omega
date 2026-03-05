@@ -164,40 +164,40 @@ Template format:
 #<EXTERNAL_PORT> <INTERNAL_PORT> <PROTOCOL> <INTERNAL_HOST>
 ```
 
-Suggested SSH forwards for pairs `p01..p10`:
+Suggested SSH forwards for pairs `p01..p10` (VMID base `8000`):
 
 ```text
 # IPK eval (10 pairs)
 # p01
-10122   22      tcp     10.7.10.1
-10222   22      tcp     10.7.10.2
+10122   22      tcp     10.7.80.1   # vmid 8001 student
+10222   22      tcp     10.7.80.2   # vmid 8002 target
 # p02
-10322   22      tcp     10.7.10.3
-10422   22      tcp     10.7.10.4
+10322   22      tcp     10.7.80.3   # vmid 8003 student
+10422   22      tcp     10.7.80.4   # vmid 8004 target
 # p03
-10522   22      tcp     10.7.10.5
-10622   22      tcp     10.7.10.6
+10522   22      tcp     10.7.80.5   # vmid 8005 student
+10622   22      tcp     10.7.80.6   # vmid 8006 target
 # p04
-10722   22      tcp     10.7.10.7
-10822   22      tcp     10.7.10.8
+10722   22      tcp     10.7.80.7   # vmid 8007 student
+10822   22      tcp     10.7.80.8   # vmid 8008 target
 # p05
-10922   22      tcp     10.7.10.9
-11022   22      tcp     10.7.10.10
+10922   22      tcp     10.7.80.9   # vmid 8009 student
+11022   22      tcp     10.7.80.10  # vmid 8010 target
 # p06
-11122   22      tcp     10.7.10.11
-11222   22      tcp     10.7.10.12
+11122   22      tcp     10.7.80.11  # vmid 8011 student
+11222   22      tcp     10.7.80.12  # vmid 8012 target
 # p07
-11322   22      tcp     10.7.10.13
-11422   22      tcp     10.7.10.14
+11322   22      tcp     10.7.80.13  # vmid 8013 student
+11422   22      tcp     10.7.80.14  # vmid 8014 target
 # p08
-11522   22      tcp     10.7.10.15
-11622   22      tcp     10.7.10.16
+11522   22      tcp     10.7.80.15  # vmid 8015 student
+11622   22      tcp     10.7.80.16  # vmid 8016 target
 # p09
-11722   22      tcp     10.7.10.17
-11822   22      tcp     10.7.10.18
+11722   22      tcp     10.7.80.17  # vmid 8017 student
+11822   22      tcp     10.7.80.18  # vmid 8018 target
 # p10
-11922   22      tcp     10.7.10.19
-12022   22      tcp     10.7.10.20
+11922   22      tcp     10.7.80.19  # vmid 8019 student
+12022   22      tcp     10.7.80.20  # vmid 8020 target
 ```
 
 Test SSH access (port-forwarded) with key auth and host fingerprint checks disabled:
