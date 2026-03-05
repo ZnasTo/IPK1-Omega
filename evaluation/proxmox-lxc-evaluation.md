@@ -8,10 +8,18 @@ It is intended for `x86_64-linux` only.
 From a local clone:
 
 ```bash
-nix build .#packages.x86_64-linux.vm-proxmox-lxc
+nix build .#packages.x86_64-linux.vm-proxmox-lxc-student
+nix build .#packages.x86_64-linux.vm-proxmox-lxc-target
 ```
 
-Single-command automation (build + fixed-name template + rsync + OpenTofu apply):
+Equivalent direct builds via `nixosConfigurations`:
+
+```bash
+nix build .#nixosConfigurations.student.config.system.build.image
+nix build .#nixosConfigurations.target.config.system.build.image
+```
+
+Single-command automation (build both templates + rsync + OpenTofu apply):
 
 ```bash
 nix run .#run-proxmox-lxc-deploy
@@ -39,21 +47,22 @@ nix run .#generate-vm -- proxmox-lxc
 Without cloning this repo:
 
 ```bash
-nix build --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#packages.x86_64-linux.vm-proxmox-lxc"
+nix build --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#packages.x86_64-linux.vm-proxmox-lxc-student"
+nix build --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#packages.x86_64-linux.vm-proxmox-lxc-target"
 ```
 
-The build result is a `.tar.xz` LXC template, usually linked under `./result`.
+Each build result is a `.tar.xz` LXC template, usually linked under `./result`.
 
 ## Normalize to a Fixed Template Name
 
-Use one stable filename so OpenTofu config does not need updates between builds.
+Use stable filenames expected by `evaluation/lxc.tf.json`.
 
 ```bash
-TEMPLATE_NAME="ipk-eval-lxc.tar.xz"
-ARTIFACT="$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)"
-[ -n "$ARTIFACT" ] || { echo "No .tar.xz artifact found in ./result" >&2; exit 1; }
-cp -f "$ARTIFACT" "./$TEMPLATE_NAME"
-echo "Prepared: $TEMPLATE_NAME"
+nix build .#packages.x86_64-linux.vm-proxmox-lxc-student
+cp -f "$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)" ./ipk-eval-lxc-student.tar.xz
+
+nix build .#packages.x86_64-linux.vm-proxmox-lxc-target
+cp -f "$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)" ./ipk-eval-lxc-target.tar.xz
 ```
 
 ## Import to Proxmox (example)
@@ -63,14 +72,15 @@ Copy the built template to a Proxmox node:
 ```bash
 chmod 600 ./keys/team_nesfit_ed25519
 rsync -av --progress -e "ssh -i ./keys/team_nesfit_ed25519" \
-  ./ipk-eval-lxc.tar.xz \
+  ./ipk-eval-lxc-student.tar.xz \
+  ./ipk-eval-lxc-target.tar.xz \
   root@anton7.fit.vutbr.cz:/var/lib/vz/template/cache/
 ```
 
 Create a container from the template:
 
 ```bash
-pct create <vmid> local:vztmpl/ipk-eval-lxc.tar.xz \
+pct create <vmid> local:vztmpl/ipk-eval-lxc-student.tar.xz \
   --hostname ipk-eval \
   --cores 2 \
   --memory 2048 \
@@ -103,10 +113,11 @@ export PM_PASS="<root-password>"
 ```
 
 Ensure `lxc.tf.json` matches your target node/network/template name.
-Current template reference is:
+Current template references are:
 
 ```json
-"ostemplate": "local:vztmpl/ipk-eval-lxc.tar.xz"
+"ostemplate": "local:vztmpl/ipk-eval-lxc-student.tar.xz"
+"ostemplate": "local:vztmpl/ipk-eval-lxc-target.tar.xz"
 ```
 
 Run OpenTofu via Nix (no global install needed):

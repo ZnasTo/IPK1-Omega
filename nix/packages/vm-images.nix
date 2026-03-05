@@ -1,5 +1,166 @@
 { inputs, ... }:
+let
+  lib = inputs.nixpkgs.lib;
+  proxmoxLxcModulePath = "${inputs.nixpkgs}/nixos/modules/virtualisation/proxmox-lxc.nix";
+
+  vmModule =
+    { pkgs, ... }:
+    {
+      system.stateVersion = "25.11";
+
+      networking.hostName = "ipk-test";
+      time.timeZone = "UTC";
+
+      nix.settings.experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+
+      # Keep boot logs visible when running QEMU with serial console.
+      boot.kernelParams = [
+        "console=tty0"
+        "console=ttyS0,115200n8"
+      ];
+      boot.initrd.availableKernelModules = [
+        "ahci"
+        "sd_mod"
+        "virtio_pci"
+        "virtio_blk"
+        "virtio_scsi"
+      ];
+
+      users.users.root.initialPassword = "root4lab";
+
+      users.users.student = {
+        isNormalUser = true;
+        initialPassword = "student4lab";
+        extraGroups = [ "wheel" ];
+        openssh.authorizedKeys.keyFiles = [
+          ../../keys/team_nesfit_ed25519.pub
+          ../../keys/vondracek.pub
+        ];
+      };
+      security.sudo.wheelNeedsPassword = false;
+
+      services.openssh = {
+        enable = true;
+        settings = {
+          PasswordAuthentication = true;
+          PermitRootLogin = "no";
+        };
+      };
+
+      documentation = {
+        enable = false;
+        info.enable = false;
+        man.enable = false;
+      };
+
+      environment.systemPackages = with pkgs; [
+        git
+        gnumake
+        gcc
+        pkg-config
+        libpcap
+        libnet
+      ];
+    };
+
+  studentRoleModule = {
+    networking.hostName = "ipk-student";
+    networking.interfaces.eth1 = {
+      ipv4.addresses = [
+        {
+          address = "192.168.56.201";
+          prefixLength = 24;
+        }
+      ];
+      ipv6.addresses = [
+        {
+          address = "fd00:1::201";
+          prefixLength = 64;
+        }
+      ];
+    };
+  };
+
+  targetRoleModule = {
+    networking.hostName = "ipk-target";
+    networking.interfaces.eth1 = {
+      ipv4.addresses = [
+        {
+          address = "192.168.56.102";
+          prefixLength = 24;
+        }
+        {
+          address = "192.168.56.129";
+          prefixLength = 24;
+        }
+        {
+          address = "192.168.56.130";
+          prefixLength = 24;
+        }
+        {
+          address = "192.168.56.202";
+          prefixLength = 24;
+        }
+      ];
+      ipv6.addresses = [
+        {
+          address = "fd00:1::101";
+          prefixLength = 64;
+        }
+        {
+          address = "fd00:1::11d";
+          prefixLength = 64;
+        }
+        {
+          address = "fd00:1::11e";
+          prefixLength = 64;
+        }
+        {
+          address = "fd00:1::152";
+          prefixLength = 64;
+        }
+        {
+          address = "fd00:1::202";
+          prefixLength = 64;
+        }
+      ];
+    };
+  };
+
+  proxmoxRoleModule = {
+    proxmoxLXC = {
+      enable = true;
+      manageNetwork = false;
+      manageHostName = false;
+      privileged = false;
+    };
+    services.openssh.settings = {
+      PasswordAuthentication = lib.mkForce false;
+      KbdInteractiveAuthentication = lib.mkForce false;
+    };
+  };
+
+  mkRoleProxmoxConfig =
+    system: roleModule:
+    lib.nixosSystem {
+      inherit system;
+      modules = [
+        vmModule
+        roleModule
+        proxmoxRoleModule
+        proxmoxLxcModulePath
+      ];
+    };
+in
 {
+  flake.nixosConfigurations = {
+    student = mkRoleProxmoxConfig "x86_64-linux" studentRoleModule;
+    target = mkRoleProxmoxConfig "x86_64-linux" targetRoleModule;
+  };
+
   perSystem =
     { pkgs, system, ... }:
     let
@@ -12,69 +173,6 @@
           "x86_64-linux";
       supportsVirtualBox = linuxTargetSystem == "x86_64-linux";
       supportsProxmoxLXC = linuxTargetSystem == "x86_64-linux";
-
-      vmModule =
-        { pkgs, ... }:
-        {
-          system.stateVersion = "25.11";
-
-          networking.hostName = "ipk-test";
-          time.timeZone = "UTC";
-
-          nix.settings.experimental-features = [
-            "nix-command"
-            "flakes"
-          ];
-
-          # Keep boot logs visible when running QEMU with serial console.
-          boot.kernelParams = [
-            "console=tty0"
-            "console=ttyS0,115200n8"
-          ];
-          boot.initrd.availableKernelModules = [
-            "ahci"
-            "sd_mod"
-            "virtio_pci"
-            "virtio_blk"
-            "virtio_scsi"
-          ];
-
-          users.users.root.initialPassword = "root4lab";
-
-          users.users.student = {
-            isNormalUser = true;
-            initialPassword = "student4lab";
-            extraGroups = [ "wheel" ];
-            openssh.authorizedKeys.keyFiles = [
-              ../../keys/team_nesfit_ed25519.pub
-              ../../keys/vondracek.pub
-            ];
-          };
-          security.sudo.wheelNeedsPassword = false;
-
-          services.openssh = {
-            enable = true;
-            settings = {
-              PasswordAuthentication = true;
-              PermitRootLogin = "no";
-            };
-          };
-
-          documentation = {
-            enable = false;
-            info.enable = false;
-            man.enable = false;
-          };
-
-          environment.systemPackages = with pkgs; [
-            git
-            gnumake
-            gcc
-            pkg-config
-            libpcap
-            libnet
-          ];
-        };
     in
     {
       packages = pkgs.lib.mkIf pkgs.stdenv.isLinux (
@@ -118,26 +216,9 @@
             }).config.system.build.image;
         }
         // pkgs.lib.optionalAttrs supportsProxmoxLXC {
-          vm-proxmox-lxc =
-            (inputs.nixpkgs.lib.nixosSystem {
-              system = linuxTargetSystem;
-              modules = [
-                vmModule
-                ({ lib, ... }: {
-                  proxmoxLXC = {
-                    enable = true;
-                    manageNetwork = false;
-                    manageHostName = false;
-                    privileged = false;
-                  };
-                  services.openssh.settings = {
-                    PasswordAuthentication = lib.mkForce false;
-                    KbdInteractiveAuthentication = lib.mkForce false;
-                  };
-                })
-                "${inputs.nixpkgs}/nixos/modules/virtualisation/proxmox-lxc.nix"
-              ];
-            }).config.system.build.image;
+          vm-proxmox-lxc = (mkRoleProxmoxConfig linuxTargetSystem studentRoleModule).config.system.build.image;
+          vm-proxmox-lxc-student = (mkRoleProxmoxConfig linuxTargetSystem studentRoleModule).config.system.build.image;
+          vm-proxmox-lxc-target = (mkRoleProxmoxConfig linuxTargetSystem targetRoleModule).config.system.build.image;
         }
       );
     };

@@ -22,12 +22,14 @@
                       cat >&2 <<'EOF'
           Usage: run-proxmox-lxc-deploy [options]
 
-          Builds vm-proxmox-lxc, prepares fixed template file, rsyncs it to Proxmox,
+          Builds role-specific Proxmox LXC templates, prepares fixed template files,
+          rsyncs them to Proxmox,
           then runs OpenTofu deployment from evaluation/lxc.tf.json.
 
           Options:
             --flake REF            Flake reference to use for image build
-            --template-name NAME   Local fixed template filename (default: ipk-eval-lxc.tar.xz)
+            --student-template NAME  Local student template filename (default: ipk-eval-lxc-student.tar.xz)
+            --target-template NAME   Local target template filename (default: ipk-eval-lxc-target.tar.xz)
             --ssh-key PATH         SSH private key for rsync (default: ./keys/team_nesfit_ed25519)
             --remote-user USER     Proxmox SSH user (default: root)
             --remote-host HOST     Proxmox SSH host (default: anton7.fit.vutbr.cz)
@@ -43,7 +45,8 @@
                     }
 
                     flake_ref_override=""
-                    template_name="ipk-eval-lxc.tar.xz"
+                    student_template_name="ipk-eval-lxc-student.tar.xz"
+                    target_template_name="ipk-eval-lxc-target.tar.xz"
                     ssh_key="./keys/team_nesfit_ed25519"
                     remote_user="root"
                     remote_host="anton7.fit.vutbr.cz"
@@ -57,7 +60,8 @@
                     while [ "$#" -gt 0 ]; do
                       case "$1" in
                         --flake) shift || usage; flake_ref_override="''${1:-}" ;;
-                        --template-name) shift || usage; template_name="''${1:-}" ;;
+                        --student-template) shift || usage; student_template_name="''${1:-}" ;;
+                        --target-template) shift || usage; target_template_name="''${1:-}" ;;
                         --ssh-key) shift || usage; ssh_key="''${1:-}" ;;
                         --remote-user) shift || usage; remote_user="''${1:-}" ;;
                         --remote-host) shift || usage; remote_host="''${1:-}" ;;
@@ -109,24 +113,42 @@
 
                     if [ "$do_build" = true ] || [ "$do_rsync" = true ]; then
                       if [ "$do_build" = true ]; then
-                        echo "Building vm-proxmox-lxc..."
-                        nix build "$flake_ref#packages.x86_64-linux.vm-proxmox-lxc"
-                      fi
+                        echo "Building vm-proxmox-lxc-student..."
+                        nix build "$flake_ref#packages.x86_64-linux.vm-proxmox-lxc-student"
+                        student_artifact="$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)"
+                        [ -n "$student_artifact" ] || {
+                          echo "No student .tar.xz artifact found in ./result" >&2
+                          exit 1
+                        }
+                        cp -f "$student_artifact" "$student_template_name"
+                        echo "Prepared local student template: $student_template_name"
 
-                      artifact="$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)"
-                      [ -n "$artifact" ] || {
-                        echo "No .tar.xz artifact found in ./result" >&2
-                        exit 1
-                      }
-                      cp -f "$artifact" "$template_name"
-                      echo "Prepared local template: $template_name"
+                        echo "Building vm-proxmox-lxc-target..."
+                        nix build "$flake_ref#packages.x86_64-linux.vm-proxmox-lxc-target"
+                        target_artifact="$(find -L result -maxdepth 2 -type f -name '*.tar.xz' | head -n1)"
+                        [ -n "$target_artifact" ] || {
+                          echo "No target .tar.xz artifact found in ./result" >&2
+                          exit 1
+                        }
+                        cp -f "$target_artifact" "$target_template_name"
+                        echo "Prepared local target template: $target_template_name"
+                      fi
 
                       if [ "$do_rsync" = true ]; then
                         [ -f "$ssh_key" ] || { echo "SSH key not found: $ssh_key" >&2; exit 1; }
+                        [ -f "$student_template_name" ] || {
+                          echo "Student template not found: $student_template_name (run without --no-build, or provide file)" >&2
+                          exit 1
+                        }
+                        [ -f "$target_template_name" ] || {
+                          echo "Target template not found: $target_template_name (run without --no-build, or provide file)" >&2
+                          exit 1
+                        }
                         chmod 600 "$ssh_key" || true
-                        echo "Uploading template via rsync..."
+                        echo "Uploading templates via rsync..."
                         rsync -av --progress -e "ssh -i $ssh_key" \
-                          "$template_name" \
+                          "$student_template_name" \
+                          "$target_template_name" \
                           "$remote_user@$remote_host:$remote_path"
                       fi
                     fi

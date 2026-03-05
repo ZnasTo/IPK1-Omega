@@ -10,9 +10,8 @@
   "locals": {
     "lxc_common": {
       "target_node": "anton7",
-      "bridge": "vmbr2",
+      "management_bridge": "vmbr2",
       "gateway": "10.7.0.1",
-      "ostemplate": "local:vztmpl/ipk-eval-lxc.tar.xz",
       "cores": "2",
       "memory": "2048",
       "swap": "0",
@@ -21,16 +20,30 @@
       "tags": "teaching,ipk",
       "pool": "teaching-ipk"
     },
-    "lxc_instances": {
-      "ipk-eval-01": {
-        "vmid": "1001",
-        "ip": "10.7.10.1/24"
-      },
-      "ipk-eval-02": {
-        "vmid": "1002",
-        "ip": "10.7.10.2/24"
+    "vmid_schema": {
+      "base": 1000,
+      "pair_step": 2,
+      "role_suffix": {
+        "student": 1,
+        "target": 2
       }
-    }
+    },
+    "lxc_instances": {
+      "ipk-eval-p01-student": {
+        "vmid": "${local.vmid_schema.base + ((1 - 1) * local.vmid_schema.pair_step) + local.vmid_schema.role_suffix.student}",
+        "pair_bridge": "vmbr-p01",
+        "ostemplate": "local:vztmpl/ipk-eval-lxc-student.tar.xz",
+        "management_ip": "10.7.10.1/24"
+      },
+      "ipk-eval-p01-target": {
+        "vmid": "${local.vmid_schema.base + ((1 - 1) * local.vmid_schema.pair_step) + local.vmid_schema.role_suffix.target}",
+        "pair_bridge": "vmbr-p01",
+        "ostemplate": "local:vztmpl/ipk-eval-lxc-target.tar.xz",
+        "management_ip": "10.7.10.2/24"
+      }
+    },
+    "student_instances": "${{ for name, instance in local.lxc_instances : name => instance if endswith(name, \"-student\") }}",
+    "target_instances": "${{ for name, instance in local.lxc_instances : name => instance if endswith(name, \"-target\") }}"
   },
   "provider": {
     "proxmox": [
@@ -42,8 +55,8 @@
   },
   "resource": {
     "proxmox_lxc": {
-      "ipk-eval": {
-        "for_each": "${local.lxc_instances}",
+      "ipk-eval-student": {
+        "for_each": "${local.student_instances}",
         "target_node": "${local.lxc_common.target_node}",
         "features": [
           {
@@ -54,13 +67,61 @@
         "network": [
           {
             "name": "eth0",
-            "bridge": "${local.lxc_common.bridge}",
+            "bridge": "${local.lxc_common.management_bridge}",
             "firewall": false,
-            "ip": "${each.value.ip}",
+            "ip": "${each.value.management_ip}",
             "gw": "${local.lxc_common.gateway}"
+          },
+          {
+            "name": "eth1",
+            "bridge": "${each.value.pair_bridge}",
+            "firewall": false,
+            "ip": "192.168.56.201/24",
+            "ip6": "fd00:1::201/64"
           }
         ],
-        "ostemplate": "${local.lxc_common.ostemplate}",
+        "ostemplate": "${each.value.ostemplate}",
+        "cores": "${local.lxc_common.cores}",
+        "memory": "${local.lxc_common.memory}",
+        "onboot": true,
+        "rootfs": [
+          {
+            "storage": "${local.lxc_common.storage}",
+            "size": "${local.lxc_common.rootfs_size}"
+          }
+        ],
+        "start": true,
+        "swap": "${local.lxc_common.swap}",
+        "vmid": "${each.value.vmid}",
+        "tags": "${local.lxc_common.tags}",
+        "pool": "${local.lxc_common.pool}"
+      },
+      "ipk-eval-target": {
+        "for_each": "${local.target_instances}",
+        "target_node": "${local.lxc_common.target_node}",
+        "features": [
+          {
+            "nesting": true
+          }
+        ],
+        "hostname": "${each.key}",
+        "network": [
+          {
+            "name": "eth0",
+            "bridge": "${local.lxc_common.management_bridge}",
+            "firewall": false,
+            "ip": "${each.value.management_ip}",
+            "gw": "${local.lxc_common.gateway}"
+          },
+          {
+            "name": "eth1",
+            "bridge": "${each.value.pair_bridge}",
+            "firewall": false,
+            "ip": "192.168.56.202/24",
+            "ip6": "fd00:1::202/64"
+          }
+        ],
+        "ostemplate": "${each.value.ostemplate}",
         "cores": "${local.lxc_common.cores}",
         "memory": "${local.lxc_common.memory}",
         "onboot": true,
