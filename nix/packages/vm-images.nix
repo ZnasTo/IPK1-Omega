@@ -35,10 +35,6 @@ let
         isNormalUser = true;
         initialPassword = "student4lab";
         extraGroups = [ "wheel" ];
-        openssh.authorizedKeys.keyFiles = [
-          ../../keys/team_nesfit_ed25519.pub
-          ../../keys/vondracek.pub
-        ];
       };
       security.sudo.wheelNeedsPassword = false;
 
@@ -131,6 +127,10 @@ let
   };
 
   proxmoxRoleModule = {
+    users.users.student.openssh.authorizedKeys.keyFiles = [
+      ../../keys/team_nesfit_ed25519.pub
+      ../../keys/vondracek.pub
+    ];
     proxmoxLXC = {
       enable = true;
       manageNetwork = false;
