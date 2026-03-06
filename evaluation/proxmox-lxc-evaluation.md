@@ -200,6 +200,18 @@ Suggested SSH forwards for pairs `p01..p10` (VMID base `8000`):
 12022   22      tcp     10.7.80.20  # vmid 8020 target
 ```
 
+Apply/update NAT rules on Proxmox with the helper script:
+
+```bash
+scp -i keys/team_nesfit_ed25519 evaluation/update-port-forwards.sh \
+  root@anton7.fit.vutbr.cz:/root/update_port_forwards.sh
+ssh -i keys/team_nesfit_ed25519 root@anton7.fit.vutbr.cz 'chmod +x /root/update_port_forwards.sh && /root/update_port_forwards.sh'
+```
+
+Notes:
+- The script prefers `iptables-nft` when available, so rules land in the active nftables path.
+- Configuration source is `/mnt/pve/cephfs/snippets/scripts/nat/<hostname>/nat_port_forwards`.
+
 Test SSH access (port-forwarded) with key auth and host fingerprint checks disabled:
 
 ```bash
