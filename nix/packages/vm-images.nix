@@ -15,6 +15,7 @@ let
         "nix-command"
         "flakes"
       ];
+      programs.nix-ld.enable = true;
 
       # Keep boot logs visible when running QEMU with serial console.
       boot.kernelParams = [
@@ -41,6 +42,8 @@ let
       services.openssh = {
         enable = true;
         settings = {
+          AllowTcpForwarding = true;
+          AllowAgentForwarding = true;
           PasswordAuthentication = true;
           PermitRootLogin = "no";
         };
@@ -54,6 +57,17 @@ let
 
       environment.systemPackages = with pkgs; [
         git
+        curl
+        wget
+        unzip
+        zip
+        gnutar
+        gzip
+        xz
+        which
+        gnugrep
+        gnused
+        procps
         gnumake
         gcc
         pkg-config
