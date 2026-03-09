@@ -3,7 +3,7 @@
   perSystem =
     { pkgs, ... }:
     let
-      sbcl = pkgs.lispPackages_new.sbclWithPackages (p: [
+      sbcl = pkgs.sbcl.withPackages (p: [
         p.slynk
         p.alexandria
         p.clingon
