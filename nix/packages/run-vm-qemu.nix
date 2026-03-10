@@ -27,6 +27,7 @@
           Options:
             --flake REF            Flake reference to use (default: local repo or upstream git URL)
             --no-build             Skip image build step
+            --no-reset             Reuse existing runtime overlay and firmware vars if present
             --network MODE         MODE: nat (default) or bridge
             --bridge IFACE         Bridge interface for Linux bridge mode (default: br0)
             --memory MiB           VM memory in MiB (default: 2048)
@@ -37,6 +38,7 @@
                     }
 
                     do_build=true
+                    reset_runtime=true
                     flake_ref_override=""
                     network=nat
                     bridge_iface=br0
@@ -50,6 +52,7 @@
                           flake_ref_override="''${1:-}"
                           ;;
                         --no-build) do_build=false ;;
+                        --no-reset) reset_runtime=false ;;
                         --network)
                           shift || usage
                           network="''${1:-}"
@@ -191,8 +194,11 @@
                     run_image=".vm/run-$guest_arch.qcow2"
                     fw_vars=".vm/FW_VARS-$guest_arch.fd"
                     rm -f ".vm/"*.lck >/dev/null 2>&1 || true
-                    rm -f "$run_image"
-                    qemu-img create -f qcow2 -F qcow2 -b "$image" "$run_image" >/dev/null
+
+                    if [ "$reset_runtime" = true ] || [ ! -f "$run_image" ]; then
+                      rm -f "$run_image"
+                      qemu-img create -f qcow2 -F qcow2 -b "$image" "$run_image" >/dev/null
+                    fi
 
                     firmware_args=()
                     if [ "$host_os" = Darwin ]; then
@@ -258,7 +264,9 @@
                         find "$qemu_share" -maxdepth 1 -type f -name 'edk2-*.fd' -print | awk '{print "  " $0}' >&2 || true
                         exit 1
                       fi
-                      cp -f "$fw_vars_tpl" "$fw_vars"
+                      if [ "$reset_runtime" = true ] || [ ! -f "$fw_vars" ]; then
+                        cp -f "$fw_vars_tpl" "$fw_vars"
+                      fi
                       chmod u+rw "$fw_vars" "$run_image" >/dev/null 2>&1 || true
                       firmware_args=(-drive "if=pflash,format=raw,readonly=on,file=$fw_code" -drive "if=pflash,format=raw,file=$fw_vars")
                     else
@@ -267,7 +275,9 @@
                       ovmf_vars_tpl="$(find "$ovmf_path/FV" -maxdepth 1 -type f -name "$fw_vars_pattern" | head -n1)"
                       [ -n "$ovmf_code" ] || { echo "$fw_code_pattern not found in $ovmf_path/FV" >&2; exit 1; }
                       [ -n "$ovmf_vars_tpl" ] || { echo "$fw_vars_pattern not found in $ovmf_path/FV" >&2; exit 1; }
-                      cp -f "$ovmf_vars_tpl" "$fw_vars"
+                      if [ "$reset_runtime" = true ] || [ ! -f "$fw_vars" ]; then
+                        cp -f "$ovmf_vars_tpl" "$fw_vars"
+                      fi
                       chmod u+rw "$fw_vars" "$run_image" >/dev/null 2>&1 || true
                       firmware_args=(-drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" -drive "if=pflash,format=raw,file=$fw_vars")
                     fi

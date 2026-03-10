@@ -87,15 +87,21 @@ From a local clone of this repository, run:
 nix run .#run-vm-qemu
 ```
 
-Without a local clone (Linux/WSL2), you can run directly from the repository URL:
+Without a local clone, you can run directly from the repository URL:
 
 ```shell
 nix run --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu"
+nix run --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu" -- --no-build --no-reset
 ```
 
 Without a local clone (macOS), use the same command. The wrapper now passes flake reference through Docker build flow.
 
 This command builds (or reuses) a QCOW image, prepares runtime artifacts in `.vm/`, and starts QEMU.
+
+> ⚠️
+<span style="color:orange">
+By design, `run-vm-qemu` does **not persist guest disk or EFI changes by default**. Each run recreates the runtime overlay from the base image unless you explicitly pass `--no-reset`. If you want to keep existing runtime state without rebuilding the base image first, use `--no-build --no-reset` together.
+</span>
 
 ### SSH login (NAT mode)
 

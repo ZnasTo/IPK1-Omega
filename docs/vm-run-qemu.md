@@ -5,6 +5,11 @@ This guide shows how to run the generated VM image with QEMU on:
 - macOS
 - Windows via WSL2
 
+> ⚠️
+<span style="color:orange">
+By design, the default `run-vm-qemu` flow does **not persist guest disk or EFI changes between runs**. Each run recreates the runtime overlay from the base image unless you explicitly pass `--no-reset`. If you want to keep existing runtime state without rebuilding the base image first, use `--no-build --no-reset` together.
+</span>
+
 Assume Nix is already installed.
 
 ## 1. Build a QCOW image
@@ -21,7 +26,18 @@ Optional flags:
 
 ```bash
 nix run .#run-vm-qemu -- --no-build
+nix run .#run-vm-qemu -- --no-build --no-reset
 ```
+
+Without cloning locally:
+
+```bash
+nix run --refresh "git+https://git.fit.vutbr.cz/NESFIT/dev-envs.git#run-vm-qemu" -- --no-build --no-reset
+```
+
+By default, `run-vm-qemu` recreates `.vm/run-$arch.qcow2` and `.vm/FW_VARS-$arch.fd` from the base image in `result`, so guest disk and EFI variable changes do not persist between runs. Use `--no-reset` to reuse that runtime state instead.
+
+Important: `--no-reset` only preserves the runtime overlay and firmware variables. It does not pin or refresh them against a newly rebuilt base image. If you run with `--no-reset` but without `--no-build`, the script rebuilds the base QCOW image in `result` first, then reuses the existing `.vm` files. In that case, changes from the newly rebuilt base image will usually not appear inside the VM, because the persisted overlay still points to the older backing image it was created from. If you want updated VM configuration from a new build, run without `--no-reset` or remove `.vm/` before starting QEMU.
 
 Linux:
 
@@ -78,6 +94,7 @@ esac
 echo "$GUEST_ARCH"
 
 # result points to /nix/store (read-only), so run QEMU from a writable overlay.
+# Recreate the runtime files by default; keep them only if you want persistent VM state.
 mkdir -p .vm
 RUN_IMAGE=".vm/run.qcow2"
 rm -f "$RUN_IMAGE"
@@ -106,6 +123,7 @@ else
   USE_PFLASH=true
 fi
 
+# If you want persistent VM state, keep `.vm/` instead of recreating these files.
 # If you previously ran QEMU as root and see "Permission denied" on .vm files:
 # rm -rf .vm && repeat this section.
 # Or repair ownership/permissions in place:
