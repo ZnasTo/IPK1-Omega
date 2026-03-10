@@ -130,6 +130,40 @@ For detailed VM usage and platform-specific options, see:
 - [`./docs/vm-build.md`](./docs/vm-build.md)
 - [`./docs/vm-run-qemu.md`](./docs/vm-run-qemu.md)
 
+## FAQ
+
+### 1. Why does the environment behave differently on my machine than on the reference platform?
+
+Package versions, transitive dependencies, and low-level system behavior can differ across Linux, macOS, WSL2, and CPU architectures. Always compare your setup with the course reference platform first, especially if a project requires exact tool behavior.
+
+### 2. Why does `nix develop` or `nix run` say that flakes are not enabled?
+
+Flakes are required by this repository. Enable `nix-command` and `flakes` in `/etc/nix/nix.conf` as described above, then start a new shell and try the command again.
+
+### 3. Why does the QEMU VM lose my changes after restart?
+
+That is the default behavior by design. `run-vm-qemu` recreates the runtime overlay on each run. If you want to keep VM disk and EFI state, use `--no-build --no-reset` with an already prepared image.
+
+### 4. Why does `--no-reset` not pick up my newly rebuilt VM configuration?
+
+Because `--no-reset` reuses the existing `.vm` overlay. If you rebuild the base image but keep the old runtime overlay, the VM will usually continue running on top of the older backing image. To apply new base-image changes, run without `--no-reset` or remove `.vm/`.
+
+### 5. Why is the VM slower or networking different on macOS or WSL2?
+
+Acceleration and networking depend on the host platform. Linux can use KVM, macOS uses HVF, and WSL2 commonly falls back to TCG. Bridge mode support also differs by platform, so NAT mode is usually the safest default.
+
+### 6. What should I clean up if something is weirdly broken?
+
+Start with the local runtime state. Remove `.vm/` to discard cached VM overlay and firmware state, then rerun the VM command. If the problem still persists, run `nix-collect-garbage -d` to remove old unreferenced store paths and rebuild again. This is often enough to fix stale local state after interrupted runs or older image revisions.
+
+### 7. When should I reinstall Nix completely?
+
+If even simple commands such as `nix --version`, `nix flake show`, or `nix develop` fail in unrelated directories, the problem may be your Nix installation rather than this repository. In that case, a clean reinstall of Nix is a reasonable last step after trying local cleanup. After reinstalling, re-enable flakes and rerun the commands from this README.
+
+### 8. Why does the VM have broken internet connectivity, and how do I check IP forwarding?
+
+On Linux and WSL2, check it with `sysctl net.ipv4.ip_forward` or `cat /proc/sys/net/ipv4/ip_forward`. If it returns `0`, enable it temporarily with `sudo sysctl -w net.ipv4.ip_forward=1`, or persist it by adding `net.ipv4.ip_forward=1` to your sysctl configuration. Missing IP forwarding can break host-level routing scenarios, NAT-mode internet access from the guest, and bridge-based networking.
+
 ## Cleanup
 
 Remove local VM runtime artifacts:
