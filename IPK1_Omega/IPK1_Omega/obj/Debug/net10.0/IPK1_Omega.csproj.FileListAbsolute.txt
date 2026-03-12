@@ -1,0 +1,14 @@
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/bin/Debug/net10.0/IPK1_Omega
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/bin/Debug/net10.0/IPK1_Omega.deps.json
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/bin/Debug/net10.0/IPK1_Omega.runtimeconfig.json
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/bin/Debug/net10.0/IPK1_Omega.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/bin/Debug/net10.0/IPK1_Omega.pdb
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.GeneratedMSBuildEditorConfig.editorconfig
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.AssemblyInfoInputs.cache
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.AssemblyInfo.cs
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.csproj.CoreCompileInputs.cache
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/refint/IPK1_Omega.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.pdb
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.genruntimeconfig.cache
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/ref/IPK1_Omega.dll
