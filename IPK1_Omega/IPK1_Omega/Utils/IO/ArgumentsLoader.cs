@@ -103,6 +103,53 @@ namespace IPK1_Omega.IO
             return index;
         }
 
+        // Takes care of dynamic port specifications (e.g. "123-456")
+        private static IEnumerable<ushort> ExpandPortSpecifications(IEnumerable<string> portSpecifications)
+        {
+            foreach (var specification in portSpecifications)
+            {
+                if (string.IsNullOrWhiteSpace(specification))
+                {
+                    continue;
+                }
+
+                ushort start = 0;
+                ushort end = 0;
+
+                if (specification.Contains('-'))
+                {
+                    string[] parts = specification.Split('-', 2, StringSplitOptions.TrimEntries);
+
+                    if (parts.Length != 2 ||
+                        !ushort.TryParse(parts[0], out start) ||
+                        !ushort.TryParse(parts[1], out end) ||
+                        start > end)
+                    {
+                        ErrorHandler.ExitWithError($"Invalid TCP/UDP port range '{specification}'.", ExitCode.InvalidProgramArguments);
+                    }
+
+                    for (ushort port = start; port <= end; port++)
+                    {
+                        yield return port;
+                        if (port == ushort.MaxValue)
+                        {
+                            break;
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (!ushort.TryParse(specification, out ushort singlePort))
+                {
+                    ErrorHandler.ExitWithError($"Invalid TCP/UDP port '{specification}'.", ExitCode.InvalidProgramArguments);
+                }
+
+                // Couldn't do this in C :D
+                yield return singlePort;
+            }
+        }
+
         private int ParseTcpPorts(List<string> argsList, int index, ProgramArgumentsModel argumentsModel)
         {
             index++;
@@ -113,9 +160,10 @@ namespace IPK1_Omega.IO
                 return index;
             }
 
-            argumentsModel.TcpPorts = argsList[index]
+            var tcpPortSpecs = argsList[index]
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();
+            argumentsModel.TcpPortNumbers = ExpandPortSpecifications(tcpPortSpecs).ToList();
             return index + 1;
         }
 
@@ -129,9 +177,10 @@ namespace IPK1_Omega.IO
                 return index;
             }
 
-            argumentsModel.UdpPorts = argsList[index]
+            var udpPortSpecs = argsList[index]
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();
+            argumentsModel.UdpPortNumbers = ExpandPortSpecifications(udpPortSpecs).ToList();
             return index + 1;
         }
 
@@ -177,8 +226,8 @@ namespace IPK1_Omega.IO
             }
 
             // Require at least one scan type
-            if (argumentsModel.TcpPorts.Count == 0 &&
-                argumentsModel.UdpPorts.Count == 0)
+            if (argumentsModel.TcpPortNumbers.Count == 0 &&
+                argumentsModel.UdpPortNumbers.Count == 0)
             {
                 ErrorHandler.PrintError("At least one of -t PORTS or -u PORTS must be specified");
                 return false;

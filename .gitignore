@@ -25,3 +25,10 @@ keys/*
 # ---> Local Proxmox LXC template artifacts
 ipk-eval-lxc.tar.xz
 ipk-eval-lxc-*.tar.xz
+*.dll
+*.pdb
+*.cache
+/IPK1_Omega/IPK1_Omega.Tests/obj/
+/IPK1_Omega/IPK1_Omega.Tests/bin/
+/IPK1_Omega/IPK1_Omega/obj/
+/IPK1_Omega/IPK1_Omega/bin/

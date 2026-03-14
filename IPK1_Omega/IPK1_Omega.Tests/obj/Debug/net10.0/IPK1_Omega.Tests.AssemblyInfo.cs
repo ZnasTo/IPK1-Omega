@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("IPK1_Omega.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+979f3a11091d271b2124a7ccfd29726e6bcba7b0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ce174bde9ab02d8c1832e8877326344c9919406e")]
 [assembly: System.Reflection.AssemblyProductAttribute("IPK1_Omega.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("IPK1_Omega.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

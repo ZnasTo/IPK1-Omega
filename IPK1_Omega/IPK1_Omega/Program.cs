@@ -47,10 +47,13 @@ if (!parsedArgs.IsValidForScanning)
 var hostAdresses = Dns.GetHostAddresses(parsedArgs.Host);
 var sourceIpAddress = InterfaceManager.GetSourceIpForInterface(parsedArgs.Interface, AddressFamily.InterNetwork);
 
-if (parsedArgs.TcpPorts.Count > 0)
+// TCP scan
+if (parsedArgs.TcpPortNumbers.Count > 0)
 {
     var tcpScanner = new TcpScanner(parsedArgs, sourceIpAddress, hostAdresses);
     await tcpScanner.ScanAsync(cts.Token);
 }
 
+
+// TODO: Does the address family always match?
 return 0;

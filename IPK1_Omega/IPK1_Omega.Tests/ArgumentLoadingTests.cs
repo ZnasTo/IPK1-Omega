@@ -71,32 +71,28 @@ public class ArgumentLoadingTests
     public void Load_WithTcpSinglePort_ShouldParseTcpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-t", "22", "localhost"]);
-
-        Assert.Equal(["22"], result.TcpPorts);
+        Assert.Equal([22], result.TcpPortNumbers);
     }
 
     [Fact]
     public void Load_WithTcpMultiplePorts_ShouldParseTcpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-t", "80,443,8080", "localhost"]);
-
-        Assert.Equal(["80", "443", "8080"], result.TcpPorts);
+        Assert.Equal([80, 443, 8080], result.TcpPortNumbers);
     }
 
     [Fact]
     public void Load_WithTcpPortRange_ShouldParseTcpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-t", "1-1024", "localhost"]);
-
-        Assert.Equal(["1-1024"], result.TcpPorts);
+        Assert.Equal(Enumerable.Range(1, 1024).Select(i => (ushort)i).ToList(), result.TcpPortNumbers);
     }
 
     [Fact]
     public void Load_WithTcpWithoutValue_ShouldNotParseTcpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-t", "-u", "53", "localhost"]);
-
-        Assert.Empty(result.TcpPorts);
+        Assert.Empty(result.TcpPortNumbers);
     }
 
     #endregion
@@ -107,32 +103,28 @@ public class ArgumentLoadingTests
     public void Load_WithUdpSinglePort_ShouldParseUdpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-u", "53", "localhost"]);
-
-        Assert.Equal(["53"], result.UdpPorts);
+        Assert.Equal([53], result.UdpPortNumbers);
     }
 
     [Fact]
     public void Load_WithUdpMultiplePorts_ShouldParseUdpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-u", "53,123,5353", "localhost"]);
-
-        Assert.Equal(["53", "123", "5353"], result.UdpPorts);
+        Assert.Equal([53, 123, 5353], result.UdpPortNumbers);
     }
 
     [Fact]
     public void Load_WithUdpPortRange_ShouldParseUdpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-u", "1-1024", "localhost"]);
-
-        Assert.Equal(["1-1024"], result.UdpPorts);
+        Assert.Equal(Enumerable.Range(1, 1024).Select(i => (ushort)i).ToList(), result.UdpPortNumbers);
     }
 
     [Fact]
     public void Load_WithUdpWithoutValue_ShouldNotParseUdpPorts()
     {
         var result = _loader.Load(["-i", "eth0", "-u", "-t", "80", "localhost"]);
-
-        Assert.Empty(result.UdpPorts);
+        Assert.Empty(result.UdpPortNumbers);
     }
 
     #endregion
@@ -280,10 +272,9 @@ public class ArgumentLoadingTests
     public void Load_WithArgumentsInDifferentOrder_ShouldParseCorrectly()
     {
         var result = _loader.Load(["localhost", "-w", "500", "-i", "eth0", "-u", "53", "-t", "80"]);
-
         Assert.Equal("eth0", result.Interface);
-        Assert.Equal(["80"], result.TcpPorts);
-        Assert.Equal(["53"], result.UdpPorts);
+        Assert.Equal([80], result.TcpPortNumbers);
+        Assert.Equal([53], result.UdpPortNumbers);
         Assert.Equal("localhost", result.Host);
         Assert.Equal(500, result.Timeout);
     }
@@ -333,8 +324,8 @@ public class ArgumentLoadingTests
         ]);
 
         Assert.Equal("eth0", result.Interface);
-        Assert.Equal(["80", "443"], result.TcpPorts);
-        Assert.Equal(["53"], result.UdpPorts);
+        Assert.Equal([80, 443], result.TcpPortNumbers);
+        Assert.Equal([53], result.UdpPortNumbers);
         Assert.Equal("example.com", result.Host);
         Assert.Equal(3000, result.Timeout);
         Assert.False(result.ShowHelp);
@@ -354,8 +345,7 @@ public class ArgumentLoadingTests
     public void Load_WithDuplicatePorts_ShouldUseLast()
     {
         var result = _loader.Load(["-i", "eth0", "-t", "80", "-t", "443", "localhost"]);
-
-        Assert.Equal(["443"], result.TcpPorts);
+        Assert.Equal([443], result.TcpPortNumbers);
     }
 
     #endregion
