@@ -4,10 +4,10 @@ namespace IPK1_Omega.Utils;
 
 public static class ErrorHandler
 {
-    public static void ExitWithError(string message, int exitCode = 1)
+    public static void ExitWithError(string message, ExitCode exitCode)
     {
         Console.Error.WriteLine($"Error: {message}");
-        Environment.Exit(exitCode);
+        Environment.Exit((int)exitCode);
     }
     
     public static void PrintError(string message)
@@ -15,5 +15,3 @@ public static class ErrorHandler
         Console.Error.WriteLine($"Error: {message}");
     }
 }
-
-

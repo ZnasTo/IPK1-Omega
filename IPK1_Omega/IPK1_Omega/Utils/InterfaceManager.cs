@@ -13,7 +13,7 @@ public class InterfaceManager
 
         if (networkInterface == null) 
         {
-            ErrorHandler.ExitWithError($"Interface '{interfaceName}' not found.");
+            ErrorHandler.ExitWithError($"Interface '{interfaceName}' not found.", ExitCode.InvalidProgramArguments);
         }
 
         return networkInterface.GetIPProperties().UnicastAddresses

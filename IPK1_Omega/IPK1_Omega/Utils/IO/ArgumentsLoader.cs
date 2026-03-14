@@ -113,7 +113,9 @@ namespace IPK1_Omega.IO
                 return index;
             }
 
-            argumentsModel.TcpPorts = argsList[index];
+            argumentsModel.TcpPorts = argsList[index]
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
             return index + 1;
         }
 
@@ -127,7 +129,9 @@ namespace IPK1_Omega.IO
                 return index;
             }
 
-            argumentsModel.UdpPorts = argsList[index];
+            argumentsModel.UdpPorts = argsList[index]
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
             return index + 1;
         }
 
@@ -173,8 +177,8 @@ namespace IPK1_Omega.IO
             }
 
             // Require at least one scan type
-            if (string.IsNullOrWhiteSpace(argumentsModel.TcpPorts) &&
-                string.IsNullOrWhiteSpace(argumentsModel.UdpPorts))
+            if (argumentsModel.TcpPorts.Count == 0 &&
+                argumentsModel.UdpPorts.Count == 0)
             {
                 ErrorHandler.PrintError("At least one of -t PORTS or -u PORTS must be specified");
                 return false;

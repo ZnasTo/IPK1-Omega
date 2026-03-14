@@ -100,3 +100,5 @@
 /home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega.Tests/obj/Debug/net10.0/IPK1_Omega.Tests.pdb
 /home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega.Tests/obj/Debug/net10.0/IPK1_Omega.Tests.genruntimeconfig.cache
 /home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega.Tests/obj/Debug/net10.0/ref/IPK1_Omega.Tests.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega.Tests/bin/Debug/net10.0/PacketDotNet.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega.Tests/bin/Debug/net10.0/SharpPcap.dll

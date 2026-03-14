@@ -12,3 +12,7 @@
 /home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.pdb
 /home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.genruntimeconfig.cache
 /home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/ref/IPK1_Omega.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/bin/Debug/net10.0/PacketDotNet.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/bin/Debug/net10.0/SharpPcap.dll
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.csproj.AssemblyReference.cache
+/home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/Debug/net10.0/IPK1_Omega.csproj.Up2Date

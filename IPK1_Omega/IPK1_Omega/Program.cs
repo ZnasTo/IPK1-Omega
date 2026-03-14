@@ -1,7 +1,10 @@
 ﻿using IPK1_Omega.IO;
+using IPK1_Omega.Scanners;
 using IPK1_Omega.Utils;
 using System.Net;
 using System.Net.Sockets;
+
+// TODO: make it sudo
 
 // Handle Ctrl+C
 var cts = new CancellationTokenSource();
@@ -37,8 +40,17 @@ if (parsedArgs.ListInterfaces)
 // Validate arguments for scanning
 if (!parsedArgs.IsValidForScanning)
 {
-    ErrorHandler.ExitWithError("Invalid arguments for scanning");
+    ErrorHandler.ExitWithError("Invalid arguments for scanning", ExitCode.InvalidProgramArguments);
 }
 
-var HostAdresses = Dns.GetHostAddresses(parsedArgs.Host);
+// Get the host and source IP address
+var hostAdresses = Dns.GetHostAddresses(parsedArgs.Host);
 var sourceIpAddress = InterfaceManager.GetSourceIpForInterface(parsedArgs.Interface, AddressFamily.InterNetwork);
+
+if (parsedArgs.TcpPorts.Count > 0)
+{
+    var tcpScanner = new TcpScanner(parsedArgs, sourceIpAddress, hostAdresses);
+    await tcpScanner.ScanAsync(cts.Token);
+}
+
+return 0;

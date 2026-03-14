@@ -72,7 +72,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-t", "22", "localhost"]);
 
-        Assert.Equal("22", result.TcpPorts);
+        Assert.Equal(["22"], result.TcpPorts);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-t", "80,443,8080", "localhost"]);
 
-        Assert.Equal("80,443,8080", result.TcpPorts);
+        Assert.Equal(["80", "443", "8080"], result.TcpPorts);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-t", "1-1024", "localhost"]);
 
-        Assert.Equal("1-1024", result.TcpPorts);
+        Assert.Equal(["1-1024"], result.TcpPorts);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-t", "-u", "53", "localhost"]);
 
-        Assert.Null(result.TcpPorts);
+        Assert.Empty(result.TcpPorts);
     }
 
     #endregion
@@ -108,7 +108,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-u", "53", "localhost"]);
 
-        Assert.Equal("53", result.UdpPorts);
+        Assert.Equal(["53"], result.UdpPorts);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-u", "53,123,5353", "localhost"]);
 
-        Assert.Equal("53,123,5353", result.UdpPorts);
+        Assert.Equal(["53", "123", "5353"], result.UdpPorts);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-u", "1-1024", "localhost"]);
 
-        Assert.Equal("1-1024", result.UdpPorts);
+        Assert.Equal(["1-1024"], result.UdpPorts);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-u", "-t", "80", "localhost"]);
 
-        Assert.Null(result.UdpPorts);
+        Assert.Empty(result.UdpPorts);
     }
 
     #endregion
@@ -282,8 +282,8 @@ public class ArgumentLoadingTests
         var result = _loader.Load(["localhost", "-w", "500", "-i", "eth0", "-u", "53", "-t", "80"]);
 
         Assert.Equal("eth0", result.Interface);
-        Assert.Equal("80", result.TcpPorts);
-        Assert.Equal("53", result.UdpPorts);
+        Assert.Equal(["80"], result.TcpPorts);
+        Assert.Equal(["53"], result.UdpPorts);
         Assert.Equal("localhost", result.Host);
         Assert.Equal(500, result.Timeout);
     }
@@ -333,8 +333,8 @@ public class ArgumentLoadingTests
         ]);
 
         Assert.Equal("eth0", result.Interface);
-        Assert.Equal("80,443", result.TcpPorts);
-        Assert.Equal("53", result.UdpPorts);
+        Assert.Equal(["80", "443"], result.TcpPorts);
+        Assert.Equal(["53"], result.UdpPorts);
         Assert.Equal("example.com", result.Host);
         Assert.Equal(3000, result.Timeout);
         Assert.False(result.ShowHelp);
@@ -355,7 +355,7 @@ public class ArgumentLoadingTests
     {
         var result = _loader.Load(["-i", "eth0", "-t", "80", "-t", "443", "localhost"]);
 
-        Assert.Equal("443", result.TcpPorts);
+        Assert.Equal(["443"], result.TcpPorts);
     }
 
     #endregion
