@@ -17,7 +17,7 @@ The program can be terminated at any given moment with `SIGTERM` or `SIGINT` sig
 Scanning should be done and return results as fast as possible. During development and testing, try scanning only the computers you own or manage.
 
 #### TCP scanning
-Sends only SYN packets. It does not perform a complete 3-way-handshake. If an RST response is received - the port is marked as *closed*. If no response is received from the scanned port after a given time interval, it must be verified with another packet and only then the port is marked as *filtered*. If a service is running on the port, the port is marked as *open*. See RFC 793 for more information.
+Sends only SYN packets. It does not perform a complete 3-way-handshake. If an RST response is received - the port is marked as *closed*. If no response is received from the scanned port after a given time interval, a second SYN probe is sent only after this timeout expires. If there is still no response after waiting the timeout interval again, the port is marked as *filtered*. If a service is running on the port, the port is marked as *open*. See RFC 793 for more information.
 
 #### UDP scanning
 With UDP scanning, you can think of a given computer responding with an ICMP message of type 3, code 3 (port unreachable) when the port is *closed*. Consider the other ports as *open*.

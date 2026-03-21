@@ -3,57 +3,88 @@ using IPK1_Omega.Scanners;
 using IPK1_Omega.Utils;
 using System.Net;
 using System.Net.Sockets;
+using IPK1_Omega.Utils.Managers;
 
-// TODO: make it sudo
+// TODO: tests, sudo, makefile
 
-// Handle Ctrl+C
-var cts = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) =>
+return await new AppRunner(new DnsResolver(), new InterfaceResolver()).RunAsync(args);
+
+public class AppRunner(IDnsResolver dnsResolver, IInterfaceResolver interfaceResolver)
 {
-    e.Cancel = true;
-    cts.Cancel();
-};
+    public async Task<int> RunAsync(string[] args)
+    {
+        // Handle Ctrl+C
+        var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            cts.Cancel();
+        };
 
-// Handle SIGTERM
-AppDomain.CurrentDomain.ProcessExit += (_, _) =>
-{
-    cts.Cancel();
-};
+        // Handle SIGTERM
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            cts.Cancel();
+        };
 
-// Parse command-line arguments
-var loader = new ArgumentsLoader();
-var parsedArgs = loader.Load(args);
+        // Parse command-line arguments
+        var loader = new ArgumentsLoader();
+        var parsedArgs = loader.Load(args);
 
-// Handle help flag
-if (parsedArgs.ShowHelp)
-{
-    Environment.Exit(0);
+        // Handle help flag
+        if (parsedArgs.ShowHelp)
+        {
+            Environment.Exit(0);
+        }
+
+        // List interfaces
+        if (parsedArgs.ListInterfaces)
+        {
+            loader.PrintActiveInterfaces();
+            Environment.Exit(0);
+        }
+
+        // Validate arguments for scanning
+        if (!parsedArgs.IsValidForScanning)
+        {
+            ErrorHandler.ExitWithError("Invalid arguments for scanning", ExitCode.InvalidProgramArguments);
+        }
+
+        // Get the host and source IP addresses
+        var hostAdresses = dnsResolver.GetHostAddresses(parsedArgs.Host);
+
+        // Get the source IP addresses for the specified interface
+        IPAddress? sourceIpAddressV4 = interfaceResolver.GetSourceIpForInterface(parsedArgs.Interface, AddressFamily.InterNetwork);
+        IPAddress? sourceIpAddressV6 = interfaceResolver.GetSourceIpForInterface(parsedArgs.Interface, AddressFamily.InterNetworkV6);
+
+        if (sourceIpAddressV4 == null && sourceIpAddressV6 == null)
+        {
+            ErrorHandler.ExitWithError("No usable source IP address found for the selected interface.", ExitCode.InvalidProgramArguments);
+        }
+
+        var sourceIpAddress = sourceIpAddressV4 ?? sourceIpAddressV6!;
+
+        // TCP scan
+        if (parsedArgs.TcpPortNumbers.Count > 0)
+        {
+            var tcpScanner = new TcpScanner(parsedArgs, sourceIpAddress, hostAdresses);
+            await tcpScanner.ScanAsync(cts.Token);
+        }
+
+        if (parsedArgs.Interface is "lo" or "localhost")
+        {
+            hostAdresses = hostAdresses // Purge the IPv6 loopback address, because in the examples, only the IPv4 loopback address is used for scanning
+                .Where(ip => ip.AddressFamily != AddressFamily.InterNetworkV6)
+                .ToArray();
+        }
+
+        // UDP scan
+        if (parsedArgs.UdpPortNumbers.Count > 0)
+        {
+            var udpScanner = new UdpScanner(parsedArgs, sourceIpAddressV4, sourceIpAddressV6, hostAdresses);
+            await udpScanner.ScanAsync(cts.Token);
+        }
+
+        return 0;
+    }
 }
-
-// List interfaces
-if (parsedArgs.ListInterfaces)
-{
-    loader.PrintActiveInterfaces();
-    Environment.Exit(0);
-}
-
-// Validate arguments for scanning
-if (!parsedArgs.IsValidForScanning)
-{
-    ErrorHandler.ExitWithError("Invalid arguments for scanning", ExitCode.InvalidProgramArguments);
-}
-
-// Get the host and source IP address
-var hostAdresses = Dns.GetHostAddresses(parsedArgs.Host);
-var sourceIpAddress = InterfaceManager.GetSourceIpForInterface(parsedArgs.Interface, AddressFamily.InterNetwork);
-
-// TCP scan
-if (parsedArgs.TcpPortNumbers.Count > 0)
-{
-    var tcpScanner = new TcpScanner(parsedArgs, sourceIpAddress, hostAdresses);
-    await tcpScanner.ScanAsync(cts.Token);
-}
-
-
-// TODO: Does the address family always match?
-return 0;

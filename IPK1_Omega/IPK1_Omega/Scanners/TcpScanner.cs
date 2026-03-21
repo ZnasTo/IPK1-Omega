@@ -13,16 +13,16 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
     // User-available port range (IANA recommended)
     private const ushort UserAvailablePortMin = 49152;
     private const ushort UserAvailablePortMax = 65535;
-    
+
     // TCP header length 
     private const int TcpHeaderLength = 20;
-    
+
     // TCP window size
     private const ushort TcpWindowSize = 64240;
     private const int ReceiveBufferSize = 8192;
 
     private readonly Random _random = new();
-    
+
     // Response parsing constants
     private const int MinIPv4HeaderLength = 20;
     private const int MinIPv6HeaderLength = 40;
@@ -30,13 +30,13 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
     private const int TcpFlagsOffset = 13;
     private const byte IpHeaderLengthMask = 0x0F;
     private const int IpHeaderLengthMultiplier = 4;
-    
+
     // TCP flag constants
-    private const byte TcpSynAckFlags = 0x12; 
-    private const byte TcpRstFlag = 0x04;    
-    
+    private const byte TcpSynAckFlags = 0x12;
+    private const byte TcpRstFlag = 0x04;
+
     #endregion
-    
+
 
     // Performs TCP SYN scan on specified target addresses and ports.
     // Sends a single SYN packet, waits for responses, and marks port states.
@@ -62,21 +62,34 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
 
             tcpRawSocket.Bind(new IPEndPoint(sourceAddress, 0));
 
-            var probes = new Dictionary<ushort, ProbeInfoModel>();
+            var probes = new List<ProbeInfoModel>();
 
             foreach (var targetPort in targetPorts)
             {
                 ushort sourcePort = GetUniqueSourcePort(probes);
                 var probe = new ProbeInfoModel(targetAddress, targetPort, sourcePort);
-                probes[sourcePort] = probe;
+                probes.Add(probe);
+
+                // // Bind socket to probe's source port to ensure correct outgoing port
+                // tcpRawSocket.Bind(new IPEndPoint(sourceAddress, sourcePort));
                 await SendSynAsync(tcpRawSocket, probe, cancellationToken);
             }
 
-            // Wait for responses after SYN
+            // First timeout window for initial SYN packets.
             await ReceiveResponsesAsync(tcpRawSocket, probes, args.Timeout, cancellationToken);
 
-            // Mark remaining pending probes as filtered (no response after timeout)
-            foreach (var probe in probes.Values.Where(probe => probe.State == PortState.Pending))
+            // Send second SYN only for probes that are still unresolved after first timeout.
+            var pendingAfterFirstTimeout = probes.Where(probe => probe.State == PortState.Pending).ToList();
+            foreach (var probe in pendingAfterFirstTimeout)
+            {
+                await SendSynAsync(tcpRawSocket, probe, cancellationToken);
+            }
+
+            // Second timeout window for retransmitted SYN packets.
+            await ReceiveResponsesAsync(tcpRawSocket, probes, args.Timeout, cancellationToken);
+
+            // Mark probes unresolved even after second timeout as filtered.
+            foreach (var probe in probes.Where(probe => probe.State == PortState.Pending))
             {
                 probe.State = PortState.Filtered;
                 OutputWriter.WriteUpdateMessage(probe.TargetAddress, probe.TargetPort, Protocol.Tcp, probe.State);
@@ -113,7 +126,7 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
 
 
     // Listens for incoming TCP responses and updates the state of probes based on the received packets.
-    private async Task ReceiveResponsesAsync(Socket tcpRawSocket, Dictionary<ushort, ProbeInfoModel> probes, int timeoutMs, CancellationToken cancellationToken)
+    private async Task ReceiveResponsesAsync(Socket tcpRawSocket, List<ProbeInfoModel> probes, int timeoutMs, CancellationToken cancellationToken)
     {
         var buffer = new byte[ReceiveBufferSize];
 
@@ -139,21 +152,16 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
                     continue;
                 }
 
-                if (!probes.TryGetValue(tcpResponse.DestinationPort, out var probe))
+                var probe = probes.FirstOrDefault(p => p.SourcePort == tcpResponse.DestinationPort && p.State == PortState.Pending);
+
+                if (probe == null)
                 {
-                    // No matching probe, skip
+                    // No matching pending probe, skip
                     continue;
                 }
 
-                if (tcpResponse.SourcePort != probe.TargetPort || probe.State != PortState.Pending)
-                {
-                    // Not a valid response for this probe, skip
-                    continue;
-                }
-
-                
-                bool synAck = (tcpResponse.Flags & TcpSynAckFlags) == TcpSynAckFlags; 
-                bool rst = (tcpResponse.Flags & TcpRstFlag) == TcpRstFlag;            
+                bool synAck = (tcpResponse.Flags & TcpSynAckFlags) == TcpSynAckFlags;
+                bool rst = (tcpResponse.Flags & TcpRstFlag) != 0;
 
                 if (synAck)
                 {
@@ -178,7 +186,7 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
             }
         }
     }
-    
+
     // Parses a raw TCP response packet and extracts the source port, destination port, and TCP flags.
     private static TcpResponseModel? TryParseTcpResponse(ReadOnlySpan<byte> packet, AddressFamily family)
     {
@@ -225,22 +233,22 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
     }
 
     // Finds unused source port for a probe
-    private ushort GetUniqueSourcePort(Dictionary<ushort, ProbeInfoModel> probes)
+    private ushort GetUniqueSourcePort(List<ProbeInfoModel> probes)
     {
         ushort candidate;
         do
         {
             candidate = GetUserAvailablePort();
-        } while (probes.ContainsKey(candidate));
+        } while (probes.Any(p => p.SourcePort == candidate));
 
         return candidate;
     }
-    
+
     // Randomly selects a port form the available range
     // NOTE: This is not perfect a lot of collisions can happen, but it is good enough for our purposes
     private ushort GetUserAvailablePort()
     {
-        
+
         return (ushort)_random.Next(UserAvailablePortMin, UserAvailablePortMax);
     }
 
@@ -313,4 +321,9 @@ public class TcpScanner(ProgramArgumentsModel args, IPAddress sourceAddress, IPA
         throw new NotSupportedException("Only IPv4 and IPv6 are supported.");
     }
 
+    // Test seam for parser unit tests; keeps production parser implementation unchanged.
+    internal static TcpResponseModel? ParseTcpResponseForTests(byte[] packet, AddressFamily family)
+    {
+        return TryParseTcpResponse(packet, family);
+    }
 }
