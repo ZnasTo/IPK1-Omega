@@ -1,6 +1,5 @@
-namespace IPK1_Omega.Utils;
+namespace IPK1_Omega.Utils.ErrorHandeling;
 
-// Centralized error handling: use PrintError for non-fatal errors, ExitWithError for fatal ones.
 
 public static class ErrorHandler
 {

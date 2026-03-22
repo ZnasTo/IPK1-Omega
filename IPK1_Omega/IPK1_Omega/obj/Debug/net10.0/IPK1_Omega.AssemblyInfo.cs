@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("IPK1_Omega")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a4c2e8fb3d8b40d7aa8c08f9539659d8bc6eb9d7")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8d8f182c2725c00accd39e458621eb9a2920ff0d")]
 [assembly: System.Reflection.AssemblyProductAttribute("IPK1_Omega")]
 [assembly: System.Reflection.AssemblyTitleAttribute("IPK1_Omega")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

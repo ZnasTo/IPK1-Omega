@@ -22,6 +22,35 @@
         "runtime": {
           "lib/net8.0/SharpPcap.dll": {}
         }
+      },
+      "xunit.v3.assert/3.2.1": {
+        "type": "package",
+        "compile": {
+          "lib/net8.0/xunit.v3.assert.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net8.0/xunit.v3.assert.dll": {
+            "related": ".xml"
+          }
+        }
+      },
+      "Xunit.v3.AssertMessages/3.2.1": {
+        "type": "package",
+        "dependencies": {
+          "xunit.v3.assert": "[3.2.1, 3.3.0)"
+        },
+        "compile": {
+          "lib/netstandard2.0/XunitAssertMessages.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/netstandard2.0/XunitAssertMessages.dll": {
+            "related": ".xml"
+          }
+        }
       }
     }
   },
@@ -52,11 +81,43 @@
         "sharppcap.6.3.1.nupkg.sha512",
         "sharppcap.nuspec"
       ]
+    },
+    "xunit.v3.assert/3.2.1": {
+      "sha512": "7hGxs+sfgPCiHg7CbWL8Vsmg8WS4vBfipZ7rfE+FEyS7ksU4+0vcV08TQvLIXLPAfinT06zVoK83YjRcMXcXLw==",
+      "type": "package",
+      "path": "xunit.v3.assert/3.2.1",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "_content/README.md",
+        "_content/logo-128-transparent.png",
+        "lib/net8.0/xunit.v3.assert.dll",
+        "lib/net8.0/xunit.v3.assert.xml",
+        "lib/netstandard2.0/xunit.v3.assert.dll",
+        "lib/netstandard2.0/xunit.v3.assert.xml",
+        "xunit.v3.assert.3.2.1.nupkg.sha512",
+        "xunit.v3.assert.nuspec"
+      ]
+    },
+    "Xunit.v3.AssertMessages/3.2.1": {
+      "sha512": "tlq1liW6nMLTFuY46k7eDr4aOgKPA8jLHVSpZ2LhxLd5E2dJ5r7llmz8oMeY7vkRLKcqPbQK8Y34c0GzM+nuJQ==",
+      "type": "package",
+      "path": "xunit.v3.assertmessages/3.2.1",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "lib/netstandard2.0/XunitAssertMessages.dll",
+        "lib/netstandard2.0/XunitAssertMessages.xml",
+        "xunit.v3.assertmessages.3.2.1.nupkg.sha512",
+        "xunit.v3.assertmessages.nuspec"
+      ]
     }
   },
   "projectFileDependencyGroups": {
     "net10.0": [
-      "SharpPcap >= 6.3.1"
+      "SharpPcap >= 6.3.1",
+      "Xunit.v3.AssertMessages >= 3.2.1"
     ]
   },
   "packageFolders": {
@@ -105,6 +166,10 @@
           "SharpPcap": {
             "target": "Package",
             "version": "[6.3.1, )"
+          },
+          "Xunit.v3.AssertMessages": {
+            "target": "Package",
+            "version": "[3.2.1, )"
           }
         },
         "imports": [
@@ -400,5 +465,13 @@
         }
       }
     }
-  }
+  },
+  "logs": [
+    {
+      "code": "Undefined",
+      "level": "Warning",
+      "warningLevel": 1,
+      "message": "Problem reading the cache file /home/znasto/RiderProjects/IPK/dev-envs/IPK1_Omega/IPK1_Omega/obj/project.nuget.cache : The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. Path: $ | LineNumber: 0 | BytePositionInLine: 0."
+    }
+  ]
 }

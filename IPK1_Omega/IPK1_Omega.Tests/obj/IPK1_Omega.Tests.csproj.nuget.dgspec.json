@@ -56,13 +56,13 @@
               "target": "Package",
               "version": "[6.0.4, )"
             },
-            "xunit": {
-              "target": "Package",
-              "version": "[2.9.3, )"
-            },
             "xunit.runner.visualstudio": {
               "target": "Package",
-              "version": "[3.1.4, )"
+              "version": "[3.1.5, )"
+            },
+            "xunit.v3": {
+              "target": "Package",
+              "version": "[3.2.2, )"
             }
           },
           "imports": [
@@ -402,6 +402,10 @@
             "SharpPcap": {
               "target": "Package",
               "version": "[6.3.1, )"
+            },
+            "Xunit.v3.AssertMessages": {
+              "target": "Package",
+              "version": "[3.2.1, )"
             }
           },
           "imports": [

@@ -8,7 +8,8 @@
     ".NETCoreApp,Version=v10.0": {
       "IPK1_Omega/1.0.0": {
         "dependencies": {
-          "SharpPcap": "6.3.1"
+          "SharpPcap": "6.3.1",
+          "Xunit.v3.AssertMessages": "3.2.1"
         },
         "runtime": {
           "IPK1_Omega.dll": {}
@@ -30,6 +31,25 @@
           "lib/net8.0/SharpPcap.dll": {
             "assemblyVersion": "6.3.1.0",
             "fileVersion": "6.3.1.0"
+          }
+        }
+      },
+      "xunit.v3.assert/3.2.1": {
+        "runtime": {
+          "lib/net8.0/xunit.v3.assert.dll": {
+            "assemblyVersion": "3.2.1.0",
+            "fileVersion": "3.2.1.0"
+          }
+        }
+      },
+      "Xunit.v3.AssertMessages/3.2.1": {
+        "dependencies": {
+          "xunit.v3.assert": "3.2.1"
+        },
+        "runtime": {
+          "lib/netstandard2.0/XunitAssertMessages.dll": {
+            "assemblyVersion": "3.2.1.0",
+            "fileVersion": "3.2.1.0"
           }
         }
       }
@@ -54,6 +74,20 @@
       "sha512": "sha512-EWclXz+QdffBRppFR7GDBLyKiAz045RGvu4t4gcMGocVMEq6dRfCnAEx7Ep6qxcPPhH2kz13Y8FqBaHZhsh3Pg==",
       "path": "sharppcap/6.3.1",
       "hashPath": "sharppcap.6.3.1.nupkg.sha512"
+    },
+    "xunit.v3.assert/3.2.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-7hGxs+sfgPCiHg7CbWL8Vsmg8WS4vBfipZ7rfE+FEyS7ksU4+0vcV08TQvLIXLPAfinT06zVoK83YjRcMXcXLw==",
+      "path": "xunit.v3.assert/3.2.1",
+      "hashPath": "xunit.v3.assert.3.2.1.nupkg.sha512"
+    },
+    "Xunit.v3.AssertMessages/3.2.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-tlq1liW6nMLTFuY46k7eDr4aOgKPA8jLHVSpZ2LhxLd5E2dJ5r7llmz8oMeY7vkRLKcqPbQK8Y34c0GzM+nuJQ==",
+      "path": "xunit.v3.assertmessages/3.2.1",
+      "hashPath": "xunit.v3.assertmessages.3.2.1.nupkg.sha512"
     }
   }
 }

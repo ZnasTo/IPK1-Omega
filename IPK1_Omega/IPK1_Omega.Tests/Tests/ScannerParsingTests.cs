@@ -1,7 +1,7 @@
 using System.Net.Sockets;
 using IPK1_Omega.Scanners;
 
-namespace IPK1_Omega.Tests;
+namespace IPK1_Omega.Tests.Tests;
 
 public class ScannerParsingTests
 {

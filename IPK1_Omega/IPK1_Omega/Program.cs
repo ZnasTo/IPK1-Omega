@@ -3,11 +3,22 @@ using IPK1_Omega.Scanners;
 using IPK1_Omega.Utils;
 using System.Net;
 using System.Net.Sockets;
+using IPK1_Omega.Utils.ErrorHandeling;
 using IPK1_Omega.Utils.Managers;
 
-// TODO: tests, sudo, makefile
+// TODO: commits, test in nix
 
-return await new AppRunner(new DnsResolver(), new InterfaceResolver()).RunAsync(args);
+// In Program.cs
+
+try
+{
+    return await new AppRunner(new DnsResolver(), new InterfaceResolver()).RunAsync(args);
+}
+catch (Exception ex)
+{
+    ErrorHandler.ExitWithError(ex.Message, ExitCode.UnexpectedError);
+    return (int)ExitCode.UnexpectedError; // This line is unreachable, but required for compilation
+}
 
 public class AppRunner(IDnsResolver dnsResolver, IInterfaceResolver interfaceResolver)
 {
@@ -50,8 +61,17 @@ public class AppRunner(IDnsResolver dnsResolver, IInterfaceResolver interfaceRes
             ErrorHandler.ExitWithError("Invalid arguments for scanning", ExitCode.InvalidProgramArguments);
         }
 
+        IPAddress[] hostAdresses = [];
+            
         // Get the host and source IP addresses
-        var hostAdresses = dnsResolver.GetHostAddresses(parsedArgs.Host);
+        try
+        {
+            hostAdresses = dnsResolver.GetHostAddresses(parsedArgs.Host);
+        }
+        catch (Exception e)
+        {
+            ErrorHandler.ExitWithError("Unable to resolve host address", ExitCode.InvalidProgramArguments);
+        }
 
         // Get the source IP addresses for the specified interface
         IPAddress? sourceIpAddressV4 = interfaceResolver.GetSourceIpForInterface(parsedArgs.Interface, AddressFamily.InterNetwork);
