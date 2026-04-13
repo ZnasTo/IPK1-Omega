@@ -18,7 +18,7 @@ ZIP_STAGING := .zip-staging
 all: build
 
 NixDevShellName:
-	@printf '%s\n' csharp
+	@echo csharp
 
 restore:
 	dotnet restore $(APP_PROJECT)
