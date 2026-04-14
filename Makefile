@@ -1,5 +1,3 @@
-SHELL := /bin/bash
-
 APP_NAME := ipk-L4-scan
 APP_PROJECT := IPK1_Omega/IPK1_Omega/IPK1_Omega.csproj
 TEST_PROJECT := IPK1_Omega/IPK1_Omega.Tests/IPK1_Omega.Tests.csproj
